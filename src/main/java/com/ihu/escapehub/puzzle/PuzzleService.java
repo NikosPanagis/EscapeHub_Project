@@ -4,6 +4,9 @@ import com.ihu.escapehub.mission.MissionDefinition;
 import com.ihu.escapehub.mission.MissionLoader;
 import com.ihu.escapehub.mission.PathDefinition;
 import com.ihu.escapehub.mission.PuzzleDefinition;
+import com.ihu.escapehub.unlock.StageLockedException;
+import com.ihu.escapehub.unlock.UnlockService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
@@ -17,15 +20,26 @@ public class PuzzleService {
     private final SolvedPuzzleRepository solvedPuzzleRepository;
     private final EvidenceUnlocker evidenceUnlocker;
     private final PuzzleFactory puzzleFactory;
+    private final UnlockService unlockService;
 
     public PuzzleService(MissionLoader missionLoader,
                          SolvedPuzzleRepository solvedPuzzleRepository,
                          EvidenceUnlocker evidenceUnlocker,
                          PuzzleFactory puzzleFactory) {
+        this(missionLoader, solvedPuzzleRepository, evidenceUnlocker, puzzleFactory, null);
+    }
+
+    @Autowired
+    public PuzzleService(MissionLoader missionLoader,
+                         SolvedPuzzleRepository solvedPuzzleRepository,
+                         EvidenceUnlocker evidenceUnlocker,
+                         PuzzleFactory puzzleFactory,
+                         UnlockService unlockService) {
         this.missionLoader = missionLoader;
         this.solvedPuzzleRepository = solvedPuzzleRepository;
         this.evidenceUnlocker = evidenceUnlocker;
         this.puzzleFactory = puzzleFactory;
+        this.unlockService = unlockService;
     }
 
     public PuzzleStatus status(Long teamId, String puzzleId) {
@@ -38,6 +52,8 @@ public class PuzzleService {
     // Σημείωση: Δεν χρησιμοποιείται @Transactional εδώ, γιατί σε περίπτωση DataIntegrityViolationException
     // το transaction θα μαρκαριζόταν ως rollback-only και θα πετούσε UnexpectedRollbackException.
     public PuzzleStatus submit(Long teamId, String puzzleId, String answer) {
+        ensureStageUnlocked(teamId, puzzleId);
+
         PuzzleDefinition definition = findPuzzleDefinition(puzzleId)
                 .orElseThrow(() -> new IllegalArgumentException("Ο γρίφος δεν βρέθηκε: " + puzzleId));
 
@@ -60,6 +76,23 @@ public class PuzzleService {
         }
 
         return PuzzleStatus.SOLVED;
+    }
+
+    private void ensureStageUnlocked(Long teamId, String puzzleId) {
+        if (unlockService == null) {
+            return;
+        }
+        for (MissionDefinition mission : missionLoader.findAll()) {
+            if (mission.paths() == null) continue;
+            for (PathDefinition path : mission.paths()) {
+                if (path.puzzles() == null) continue;
+                boolean containsPuzzle = path.puzzles().stream()
+                        .anyMatch(p -> p.id().equals(puzzleId));
+                if (containsPuzzle && !unlockService.isUnlocked(teamId, mission.id(), path.id())) {
+                    throw new StageLockedException("Το στάδιο είναι κλειδωμένο για τον γρίφο: " + puzzleId);
+                }
+            }
+        }
     }
 
     public Optional<PuzzleDefinition> findPuzzleDefinition(String puzzleId) {
