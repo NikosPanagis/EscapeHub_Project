@@ -176,3 +176,15 @@
 **Χρονικά όρια (timeouts):** 3 δευτερόλεπτα για τη σύνδεση και 5 για την απάντηση (`escapehub.openlibrary.connect-timeout`, `escapehub.openlibrary.read-timeout`).
 **Σφάλματα:** λήξη χρονικού ορίου, πρόβλημα δικτύου, απάντηση 4xx/5xx (π.χ. 429, 503) ή μη έγκυρο JSON γίνονται `SourceUnavailableException`, ώστε η οθόνη να δείχνει φιλικό μήνυμα. Η αρχική αιτία κρατιέται στην εξαίρεση.
 **Αυτόματοι έλεγχοι:** κανένας έλεγχος δεν καλεί το πραγματικό openlibrary.org. Ο μετασχηματισμός ελέγχεται με αποθηκευμένη απάντηση (`src/test/resources/openlibrary/search-dracula.json`) και ο client με `MockRestServiceServer`.
+
+//5. Wikidata στην εφαρμογή: timeouts και σφάλματα
+Κλάση: source/WikidataSource (υλοποιεί το PersonSource).
+Τι κάνει μια αναζήτηση findPerson("Bram Stoker"): έως 3 κλήσεις στο /w/api.php:
+
+1. action=wbsearchentities: βρίσκει έως 5 οντότητες (Q-id, όνομα, περιγραφή).
+2. action=wbgetentities&props=claims: για όλες μαζί, παίρνει ημερομηνία γέννησης (P569) και τόπο γέννησης (P19).
+3. action=wbgetentities&props=labels: παίρνει το αγγλικό όνομα των τόπων γέννησης. Από όλη την απάντηση κρατάμε μόνο: Q-id, όνομα, περιγραφή, έτος γέννησης, τόπο γέννησης (PersonInfo).
+   Timeout: κάθε κλήση έχει όριο σύνδεσης και απάντησης escapehub.source.timeout-ms (5000 ms), στο application.properties.
+   User-Agent: escapehub.source.user-agent, με σύνδεσμο επικοινωνίας, όπως ζητά η πολιτική της Wikimedia.
+   Σφάλματα: timeout, σφάλμα δικτύου, απάντηση 4xx/5xx (π.χ. 429 για πολλά αιτήματα) ή απάντηση που δεν διαβάζεται γίνονται SourceUnavailableException. Οι οθόνες την πιάνουν και δείχνουν φιλικό μήνυμα αντί για σελίδα σφάλματος.
+   Tests: WikidataSourceTest, χωρίς internet: mock server για κανονική απάντηση, 500, 429 και διακοπή δικτύου, και τοπικός server που αργεί για τον έλεγχο του timeout.
