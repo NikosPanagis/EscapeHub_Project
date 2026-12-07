@@ -165,7 +165,19 @@
 **Γρίφος 1:Ποιό είναι το έτος γέννησης η το Q-ID της Mary Shelley;**Το παίρνουμε από το πέδιο του wikidata api Q47152(γέννηση:1797).
 **Γρίφος 2:Ποιό έτος ιδρύθηκε το The lord of the ring;**Το παίρνουμε από το πεδίο του Open Lbrary API first_publish_year(1954).
 **Γρίφος 3:Ποιός είναι ο κωδικός έκδοσης του βιβλίου;**Το παίρνουμε από το πεδίο του Open Library API cover_edition_key(OL51694024M).
-//4. Wikidata στην εφαρμογή: timeouts και σφάλματα
+
+
+//4.Υλοποίηση: client του Open Library (Sprint 2)
+**Πού βρίσκεται:** πακέτο `com.ihu.escapehub.source`. Η κλάση `OpenLibrarySource` υλοποιεί το interface `BookSource` (μέρος του κοινού `DataSource`).
+**Αίτημα:** `GET https://openlibrary.org/search.json?q=<αναζήτηση>&fields=title,author_name,first_publish_year&limit=10`. Με το `fields` ζητάμε μόνο τα 3 πεδία που χρειαζόμαστε, όπως συστήνει το Open Library (μικρότερη και γρηγορότερη απάντηση).
+**Μετασχηματισμός (`OpenLibraryMapper`):** από κάθε αποτέλεσμα κρατάμε τίτλο, πρώτο συγγραφέα και `first_publish_year` σε ένα `BookInfo`. Αποτελέσματα χωρίς τίτλο ή χωρίς χρονιά αγνοούνται. Αν λείπει συγγραφέας, μπαίνει `Unknown author`.
+**User-Agent:** κάθε αίτημα στέλνει `EscapeHub/0.3 (+https://github.com/NikosPanagis/EscapeHub_Project)`. Η τιμή ρυθμίζεται στο `escapehub.openlibrary.user-agent`. Αν η ομάδα αποκτήσει κοινό email επικοινωνίας, το προσθέτουμε εκεί (όχι προσωπικό email).
+**Όριο συχνότητας:** τουλάχιστον 1 δευτερόλεπτο ανάμεσα σε δύο κλήσεις (`escapehub.openlibrary.min-interval=1s`), με την κλάση `MinIntervalRateLimiter`. Το Open Library επιτρέπει 1 αίτημα/δευτερόλεπτο χωρίς ταυτοποίηση και 3 αιτήματα/δευτερόλεπτο με ταυτότητα (User-Agent) και email. Επειδή δεν στέλνουμε email, διαλέξαμε το αυστηρότερο όριο. Το όριο ισχύει για όλη την εφαρμογή (όχι ανά παίκτη), οπότε δύο ταυτόχρονες αναζητήσεις εκτελούνται η μία μετά την άλλη.
+**Χρονικά όρια (timeouts):** 3 δευτερόλεπτα για τη σύνδεση και 5 για την απάντηση (`escapehub.openlibrary.connect-timeout`, `escapehub.openlibrary.read-timeout`).
+**Σφάλματα:** λήξη χρονικού ορίου, πρόβλημα δικτύου, απάντηση 4xx/5xx (π.χ. 429, 503) ή μη έγκυρο JSON γίνονται `SourceUnavailableException`, ώστε η οθόνη να δείχνει φιλικό μήνυμα. Η αρχική αιτία κρατιέται στην εξαίρεση.
+**Αυτόματοι έλεγχοι:** κανένας έλεγχος δεν καλεί το πραγματικό openlibrary.org. Ο μετασχηματισμός ελέγχεται με αποθηκευμένη απάντηση (`src/test/resources/openlibrary/search-dracula.json`) και ο client με `MockRestServiceServer`.
+
+//5. Wikidata στην εφαρμογή: timeouts και σφάλματα
 Κλάση: source/WikidataSource (υλοποιεί το PersonSource).
 Τι κάνει μια αναζήτηση findPerson("Bram Stoker"): έως 3 κλήσεις στο /w/api.php:
 

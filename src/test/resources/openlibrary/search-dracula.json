@@ -1,0 +1,27 @@
+{
+  "numFound": 4,
+  "start": 0,
+  "numFoundExact": true,
+  "q": "dracula stoker",
+  "docs": [
+    {
+      "title": "Dracula",
+      "author_name": ["Bram Stoker", "Nina Auerbach"],
+      "first_publish_year": 1897,
+      "key": "/works/OL85892W"
+    },
+    {
+      "title": "Dracula's Guest",
+      "author_name": ["Bram Stoker"],
+      "first_publish_year": 1914
+    },
+    {
+      "title": "Dracula (study guide)",
+      "author_name": ["Bram Stoker"]
+    },
+    {
+      "title": "The Annotated Dracula",
+      "first_publish_year": 1975
+    }
+  ]
+}
