@@ -165,3 +165,14 @@
 **Γρίφος 1:Ποιό είναι το έτος γέννησης η το Q-ID της Mary Shelley;**Το παίρνουμε από το πέδιο του wikidata api Q47152(γέννηση:1797).
 **Γρίφος 2:Ποιό έτος ιδρύθηκε το The lord of the ring;**Το παίρνουμε από το πεδίο του Open Lbrary API first_publish_year(1954).
 **Γρίφος 3:Ποιός είναι ο κωδικός έκδοσης του βιβλίου;**Το παίρνουμε από το πεδίο του Open Library API cover_edition_key(OL51694024M).
+//4. Wikidata στην εφαρμογή: timeouts και σφάλματα
+Κλάση: source/WikidataSource (υλοποιεί το PersonSource).
+Τι κάνει μια αναζήτηση findPerson("Bram Stoker"): έως 3 κλήσεις στο /w/api.php:
+
+1. action=wbsearchentities: βρίσκει έως 5 οντότητες (Q-id, όνομα, περιγραφή).
+2. action=wbgetentities&props=claims: για όλες μαζί, παίρνει ημερομηνία γέννησης (P569) και τόπο γέννησης (P19).
+3. action=wbgetentities&props=labels: παίρνει το αγγλικό όνομα των τόπων γέννησης. Από όλη την απάντηση κρατάμε μόνο: Q-id, όνομα, περιγραφή, έτος γέννησης, τόπο γέννησης (PersonInfo).
+   Timeout: κάθε κλήση έχει όριο σύνδεσης και απάντησης escapehub.source.timeout-ms (5000 ms), στο application.properties.
+   User-Agent: escapehub.source.user-agent, με σύνδεσμο επικοινωνίας, όπως ζητά η πολιτική της Wikimedia.
+   Σφάλματα: timeout, σφάλμα δικτύου, απάντηση 4xx/5xx (π.χ. 429 για πολλά αιτήματα) ή απάντηση που δεν διαβάζεται γίνονται SourceUnavailableException. Οι οθόνες την πιάνουν και δείχνουν φιλικό μήνυμα αντί για σελίδα σφάλματος.
+   Tests: WikidataSourceTest, χωρίς internet: mock server για κανονική απάντηση, 500, 429 και διακοπή δικτύου, και τοπικός server που αργεί για τον έλεγχο του timeout.
