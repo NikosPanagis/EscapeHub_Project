@@ -3,6 +3,10 @@ package com.ihu.escapehub.ui;
 import com.ihu.escapehub.mission.PuzzleDefinition;
 import com.ihu.escapehub.puzzle.PuzzleService;
 import com.ihu.escapehub.puzzle.PuzzleStatus;
+import com.ihu.escapehub.team.CurrentTeamService;
+import com.ihu.escapehub.unlock.StageLockedException;
+import com.vaadin.flow.component.Key;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
@@ -10,48 +14,94 @@ import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.router.BeforeEvent;
+import com.vaadin.flow.router.HasUrlParameter;
+import com.vaadin.flow.router.OptionalParameter;
+import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
-
 import java.util.Optional;
 
 @PermitAll
-@Route("puzzle")
-public class PuzzleView extends VerticalLayout {
+@Route(value = "puzzle", layout = MainLayout.class)
+@PageTitle("Γρίφος")
+public class PuzzleView extends VerticalLayout implements HasUrlParameter<String> {
 
-    public PuzzleView(PuzzleService puzzleService) {
+    private final PuzzleService puzzleService;
+    private final CurrentTeamService currentTeamService;
+
+    public PuzzleView(PuzzleService puzzleService, CurrentTeamService currentTeamService) {
+        this.puzzleService = puzzleService;
+        this.currentTeamService = currentTeamService;
         setMaxWidth("600px");
-        setSpacing(true);
-        setPadding(true);
+    }
 
+    @Override
+    public void setParameter(BeforeEvent event, @OptionalParameter String puzzleId) {
+        removeAll();
         add(new H2("Επίλυση Γρίφου"));
 
-        Optional<PuzzleDefinition> puzzleOpt = puzzleService.getFirstAvailablePuzzle();
-        if (puzzleOpt.isEmpty()) {
+        Optional<PuzzleDefinition> puzzle = puzzleId == null
+                ? puzzleService.getFirstAvailablePuzzle()
+                : puzzleService.findPuzzleDefinition(puzzleId);
+        if (puzzle.isEmpty()) {
             add(new Paragraph("Δεν βρέθηκε διαθέσιμος γρίφος."));
             return;
         }
+        Optional<Long> teamId = currentTeamService.currentTeamId();
+        if (teamId.isEmpty()) {
+            add(new NoTeamNotice());
+            return;
+        }
+        showPuzzle(puzzle.get(), teamId.get());
+    }
 
-        PuzzleDefinition currentPuzzle = puzzleOpt.get();
-        add(new Paragraph(currentPuzzle.question()));
+    private void showPuzzle(PuzzleDefinition puzzle, Long teamId) {
+        add(new Paragraph(puzzle.question()));
+
+        if (puzzleService.status(teamId, puzzle.id()) == PuzzleStatus.SOLVED) {
+            showSolved();
+            return;
+        }
 
         TextField answerField = new TextField("Η απάντησή σου");
         answerField.setWidthFull();
-
-        Button submitButton = new Button("Απάντηση", event -> {
-            // TODO: αντικατάσταση του hardcoded teamId με το teamId της ομάδας του συνδεδεμένου χρήστη
-            Long teamId = 1L;
-            PuzzleStatus result = puzzleService.submit(teamId, currentPuzzle.id(), answerField.getValue());
-
-            if (result == PuzzleStatus.SOLVED) {
-                Notification notification = Notification.show("Σωστό!", 3000, Notification.Position.MIDDLE);
-                notification.addThemeVariants(NotificationVariant.LUMO_SUCCESS);
-            } else {
-                Notification notification = Notification.show("Δοκίμασε ξανά", 3000, Notification.Position.MIDDLE);
-                notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
-            }
-        });
-
+        Button submitButton = new Button("Απάντηση");
+        submitButton.addClickListener(e -> submit(puzzle, teamId, answerField, submitButton));
+        submitButton.addClickShortcut(Key.ENTER);
         add(answerField, submitButton);
+    }
+
+    private void submit(PuzzleDefinition puzzle, Long teamId, TextField answerField, Button submitButton) {
+        if (puzzleService.status(teamId, puzzle.id()) == PuzzleStatus.SOLVED) {
+            showMessage("Ο γρίφος λύθηκε μόλις από άλλο μέλος της ομάδας.", NotificationVariant.LUMO_CONTRAST);
+            answerField.setEnabled(false);
+            submitButton.setEnabled(false);
+            showSolved();
+            return;
+        }
+        try {
+            PuzzleStatus result = puzzleService.submit(teamId, puzzle.id(), answerField.getValue());
+            if (result == PuzzleStatus.SOLVED) {
+                showMessage("Σωστό!", NotificationVariant.LUMO_SUCCESS);
+                answerField.setEnabled(false);
+                submitButton.setEnabled(false);
+                showSolved();
+            } else {
+                showMessage("Δοκίμασε ξανά", NotificationVariant.LUMO_ERROR);
+            }
+        } catch (StageLockedException ex) {
+            showMessage("Αυτή η διαδρομή είναι ακόμα κλειδωμένη.", NotificationVariant.LUMO_ERROR);
+        }
+    }
+
+    private void showSolved() {
+        add(new Paragraph("Η ομάδα σου έχει λύσει αυτόν τον γρίφο. Το στοιχείο του είναι στο ημερολόγιο."));
+        add(new Button("Δες το ημερολόγιο", e -> UI.getCurrent().navigate(EvidenceView.class)));
+    }
+
+    private static void showMessage(String text, NotificationVariant variant) {
+        Notification notification = Notification.show(text, 3000, Notification.Position.MIDDLE);
+        notification.addThemeVariants(variant);
     }
 }

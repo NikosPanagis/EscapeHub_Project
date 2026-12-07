@@ -1,0 +1,116 @@
+package com.ihu.escapehub.ui;
+
+import com.ihu.escapehub.mission.MissionDefinition;
+import com.ihu.escapehub.mission.MissionLoader;
+import com.ihu.escapehub.mission.PathDefinition;
+import com.ihu.escapehub.mission.PuzzleDefinition;
+import com.ihu.escapehub.puzzle.PuzzleService;
+import com.ihu.escapehub.puzzle.PuzzleStatus;
+import com.ihu.escapehub.team.CurrentTeamService;
+import com.ihu.escapehub.team.Team;
+import com.ihu.escapehub.unlock.UnlockService;
+import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.H3;
+import com.vaadin.flow.component.html.Paragraph;
+import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.Icon;
+import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.router.BeforeEvent;
+import com.vaadin.flow.router.HasUrlParameter;
+import com.vaadin.flow.router.OptionalParameter;
+import com.vaadin.flow.router.PageTitle;
+import com.vaadin.flow.router.Route;
+import jakarta.annotation.security.PermitAll;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+@PermitAll
+@Route(value = "mission", layout = MainLayout.class)
+@PageTitle("Αποστολή")
+public class MissionView extends VerticalLayout implements HasUrlParameter<String> {
+
+    private final MissionLoader missionLoader;
+    private final UnlockService unlockService;
+    private final PuzzleService puzzleService;
+    private final CurrentTeamService currentTeamService;
+
+    public MissionView(MissionLoader missionLoader,
+                       UnlockService unlockService,
+                       PuzzleService puzzleService,
+                       CurrentTeamService currentTeamService) {
+        this.missionLoader = missionLoader;
+        this.unlockService = unlockService;
+        this.puzzleService = puzzleService;
+        this.currentTeamService = currentTeamService;
+    }
+
+    @Override
+    public void setParameter(BeforeEvent event, @OptionalParameter String missionId) {
+        removeAll();
+        Optional<MissionDefinition> mission = missionId == null
+                ? missionLoader.findAll().stream().findFirst()
+                : missionLoader.findById(missionId);
+        if (mission.isEmpty()) {
+            add(new H2("Η αποστολή δεν βρέθηκε."));
+            return;
+        }
+        add(new H2(mission.get().title()), new Paragraph(mission.get().description()));
+
+        Optional<Team> team = currentTeamService.currentTeam();
+        if (team.isEmpty()) {
+            add(new NoTeamNotice());
+            return;
+        }
+        add(new Paragraph("Ομάδα: " + team.get().getName()));
+        showPaths(mission.get(), team.get().getId());
+    }
+
+    private void showPaths(MissionDefinition mission, Long teamId) {
+        List<PathDefinition> paths = mission.paths() == null ? List.of() : mission.paths();
+        if (paths.isEmpty()) {
+            add(new Paragraph("Η αποστολή δεν έχει ακόμα διαδρομές."));
+            return;
+        }
+        Set<String> openStages = unlockService.unlockedStages(teamId, mission.id());
+        for (PathDefinition path : paths) {
+            add(pathSection(path, openStages.contains(path.id()), teamId));
+        }
+    }
+
+    private VerticalLayout pathSection(PathDefinition path, boolean unlocked, Long teamId) {
+        VerticalLayout section = new VerticalLayout();
+        section.setPadding(false);
+
+        Icon icon = unlocked ? VaadinIcon.UNLOCK.create() : VaadinIcon.LOCK.create();
+        HorizontalLayout header = new HorizontalLayout(icon, new H3(path.title()));
+        header.setAlignItems(FlexComponent.Alignment.CENTER);
+        section.add(header);
+
+        if (!unlocked) {
+            section.add(new Paragraph("Κλειδωμένη. Χρειάζονται τα στοιχεία: "
+                    + String.join(", ", path.safeRequires())));
+        }
+
+        List<PuzzleDefinition> puzzles = path.puzzles() == null ? List.of() : path.puzzles();
+        for (PuzzleDefinition puzzle : puzzles) {
+            section.add(puzzleRow(puzzle, unlocked, teamId));
+        }
+        return section;
+    }
+
+    private HorizontalLayout puzzleRow(PuzzleDefinition puzzle, boolean unlocked, Long teamId) {
+        boolean solved = puzzleService.status(teamId, puzzle.id()) == PuzzleStatus.SOLVED;
+        Span label = new Span("Γρίφος " + puzzle.id() + ": " + (solved ? "λυμένος" : "άλυτος"));
+        Button play = new Button("Λύσε τον", e -> UI.getCurrent().navigate(PuzzleView.class, puzzle.id()));
+        play.setEnabled(unlocked && !solved);
+        HorizontalLayout row = new HorizontalLayout(label, play);
+        row.setAlignItems(FlexComponent.Alignment.CENTER);
+        return row;
+    }
+}

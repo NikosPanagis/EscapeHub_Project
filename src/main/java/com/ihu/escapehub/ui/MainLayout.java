@@ -25,6 +25,7 @@ public class MainLayout extends AppLayout {
         SideNav nav = new SideNav();
         nav.addItem(new SideNavItem("Κατάλογος", "", VaadinIcon.BOOK.create()));
         nav.addItem(new SideNavItem("Ομάδες", "teams", VaadinIcon.GROUP.create()));
+        nav.addItem(new SideNavItem("Αναζήτηση", "search", VaadinIcon.SEARCH.create()));
         nav.addItem(new SideNavItem("Ημερολόγιο", "evidence", VaadinIcon.CALENDAR.create()));
 
         addToDrawer(nav);
