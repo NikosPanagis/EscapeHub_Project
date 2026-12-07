@@ -48,6 +48,20 @@
           "evidenceKey": "word-c-night"
         }
       ]
+    },
+    {
+      "id": "path-final",
+      "title": "Το χρηματοκιβώτιο",
+      "requires": ["year-1897-stoker", "city-dublin", "word-b-raven", "word-c-night"],
+      "puzzles": [
+        {
+          "id": "F1",
+          "type": "text",
+          "question": "Έχεις βρει τέσσερα κομμάτια: τη χρονιά, την πόλη, τη λέξη από το ημερολόγιο και τη λέξη από το τηλεγράφημα. Γράψε τον κωδικό του χρηματοκιβωτίου με αυτή τη σειρά, με παύλες ανάμεσα.",
+          "correctAnswer": "1897-DUBLIN-RAVEN-NIGHT",
+          "evidenceKey": "vault-opened"
+        }
+      ]
     }
   ]
 }

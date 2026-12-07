@@ -20,8 +20,8 @@ class MissionLoaderTest {
         MissionDefinition mission = loader.findById("whitby-manuscript").orElseThrow();
         assertEquals("Το Χαμένο Χειρόγραφο του Whitby", mission.title());
         assertFalse(mission.paths().isEmpty());
-        assertEquals(3, mission.paths().size());
-        assertEquals(4, mission.paths().stream().mapToInt(p -> p.puzzles().size()).sum());
+        assertEquals(4, mission.paths().size());
+        assertEquals(5, mission.paths().stream().mapToInt(p -> p.puzzles().size()).sum());
         assertEquals("Το βιβλίο", mission.paths().getFirst().title());
         assertFalse(mission.paths().getFirst().puzzles().isEmpty());
         assertEquals("A1", mission.paths().getFirst().puzzles().getFirst().id());
