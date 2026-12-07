@@ -1,5 +1,6 @@
 package com.ihu.escapehub.api;
 
+import com.ihu.escapehub.evidence.EvidenceEntry;
 import com.ihu.escapehub.evidence.EvidenceService;
 import com.ihu.escapehub.team.Team;
 import com.ihu.escapehub.team.TeamRepository;
@@ -14,6 +15,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -35,18 +37,12 @@ public class EvidenceController {
         this.unlockService = unlockService;
     }
 
-    public record AddEvidenceRequest(String evidenceKey, String description) {}
-
-    @PostMapping("/evidence")
-    public ResponseEntity<Object> addEvidence(
-            @PathVariable Long teamId,
-            @RequestBody AddEvidenceRequest request) {
-
+    @GetMapping("/evidence")
+    public ResponseEntity<List<EvidenceEntry>> listEvidence(@PathVariable Long teamId) {
         User user = getAuthenticatedUser();
         verifyTeamMembership(teamId, user);
 
-        evidenceService.addEvidence(teamId, request.evidenceKey(), request.description(), user.getUsername());
-        return ResponseEntity.ok(Map.of("status", "added", "evidenceKey", request.evidenceKey()));
+        return ResponseEntity.ok(evidenceService.listForTeam(teamId));
     }
 
     @PostMapping("/missions/{missionId}/stages/{stageId}/unlock")
