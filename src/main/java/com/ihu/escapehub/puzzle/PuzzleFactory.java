@@ -18,6 +18,12 @@ public class PuzzleFactory {
                     definition.id(),
                     definition.correctAnswer()
             );
+            case "data" -> new DataPuzzle(
+                    definition.id(),
+                    definition.question(),
+                    definition.correctAnswer(),
+                    null
+            );
             default -> throw new IllegalArgumentException("Άγνωστος τύπος γρίφου: " + definition.type());
         };
     }
