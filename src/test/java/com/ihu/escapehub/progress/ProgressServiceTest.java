@@ -49,7 +49,7 @@ class ProgressServiceTest {
     /** Ψεύτικος γρίφος: μας ενδιαφέρει μόνο το id του. */
     private PuzzleDefinition puzzle(String id) {
         PuzzleDefinition p = mock(PuzzleDefinition.class);
-        when(p.id()).thenReturn(id);
+        lenient().when(p.id()).thenReturn(id);
         return p;
     }
 
@@ -78,7 +78,8 @@ class ProgressServiceTest {
     @DisplayName("Λυμένος γρίφος εμφανίζεται στην πρόοδο, οι άλυτοι όχι")
     void progressContainsSolvedPuzzle() {
         Instant started = Instant.parse("2026-12-08T10:00:00Z");
-        when(missionLoader.findById(MISSION_ID)).thenReturn(Optional.of(missionWithThreePuzzles()));
+        MissionDefinition mission = missionWithThreePuzzles();
+        when(missionLoader.findById(MISSION_ID)).thenReturn(Optional.of(mission));
         when(missionRunRepository.findByTeamIdAndMissionId(TEAM_ID, MISSION_ID))
                 .thenReturn(Optional.of(new MissionRun(TEAM_ID, MISSION_ID, started)));
         when(solvedPuzzleRepository.existsByTeamIdAndPuzzleId(TEAM_ID, "A1")).thenReturn(true);
@@ -96,7 +97,8 @@ class ProgressServiceTest {
     @Test
     @DisplayName("Ομάδα που δεν ξεκίνησε → κενή πρόοδος")
     void progressEmptyWhenNotStarted() {
-        when(missionLoader.findById(MISSION_ID)).thenReturn(Optional.of(missionWithThreePuzzles()));
+        MissionDefinition mission = missionWithThreePuzzles();
+        when(missionLoader.findById(MISSION_ID)).thenReturn(Optional.of(mission));
         when(missionRunRepository.findByTeamIdAndMissionId(TEAM_ID, MISSION_ID)).thenReturn(Optional.empty());
 
         assertTrue(progressService.getProgress(TEAM_ID, MISSION_ID).isEmpty());
@@ -131,7 +133,8 @@ class ProgressServiceTest {
         Team team = mock(Team.class);
         when(team.getId()).thenReturn(TEAM_ID);
         when(teamService.myTeams(member)).thenReturn(List.of(team));
-        when(missionLoader.findById(MISSION_ID)).thenReturn(Optional.of(missionWithThreePuzzles()));
+        MissionDefinition mission = missionWithThreePuzzles();
+        when(missionLoader.findById(MISSION_ID)).thenReturn(Optional.of(mission));
         when(missionRunRepository.findByTeamIdAndMissionId(TEAM_ID, MISSION_ID))
                 .thenReturn(Optional.of(new MissionRun(TEAM_ID, MISSION_ID, Instant.now())));
 
