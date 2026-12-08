@@ -24,6 +24,9 @@ public class MissionRun {
     @Column(nullable = false)
     private Instant startedAt;
 
+    // Κενό μέχρι να ολοκληρωθεί η αποστολή (υπολογισμός χρόνου στο Sprint 4)
+    private Instant finishedAt;
+
     protected MissionRun() {
     }
 
@@ -48,4 +51,6 @@ public class MissionRun {
     public Instant getStartedAt() {
         return startedAt;
     }
+
+    public Instant getFinishedAt() { return finishedAt; }
 }
