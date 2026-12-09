@@ -30,3 +30,9 @@
 ## Σημειώσεις
 - Κανένα test δεν καλεί τα αληθινά Open Library / Wikidata.
 - Όλα τα integration tests μοιράζονται ένα container, αφού έχουν ίδια ρύθμιση.
+
+## Μηνύματα στο log που ΔΕΝ είναι σφάλματα
+- `constraint "uk…" does not exist, skipping`: η βάση του test είναι άδεια, το Hibernate απλώς φτιάχνει τους πίνακες.
+- `Ryuk started`: βοηθητικό container που σβήνει τα containers του test στο τέλος.
+- `Mockito is currently self-attaching…`: προειδοποίηση της Java 25, υπάρχει σε όλα τα tests.
+  Το test πέτυχε αν στο τέλος γράφει `Failures: 0, Errors: 0`.
