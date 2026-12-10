@@ -26,4 +26,21 @@ class SnapshotSourceTest {
     void unknownQueryFailsWithClearMessage() {
         assertThrows(IllegalStateException.class, () -> source.searchBooks("unknown thing"));
     }
+
+    @Test
+    void readsBramStokerFromSnapshot() {
+        List<PersonInfo> people = source.findPerson("Bram Stoker");
+
+        assertFalse(people.isEmpty());
+        PersonInfo stoker = people.get(0);
+        assertEquals("Q36184", stoker.wikidataId());
+        assertEquals("Bram Stoker", stoker.name());
+        assertEquals(1847, stoker.birthYear());
+        assertEquals("Clontarf", stoker.birthPlace());
+    }
+
+    @Test
+    void unknownPersonFailsWithClearMessage() {
+        assertThrows(IllegalStateException.class, () -> source.findPerson("unknown person"));
+    }
 }
