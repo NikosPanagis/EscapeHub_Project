@@ -71,10 +71,10 @@ docker compose up --build
 Η πρώτη φορά αργεί, γιατί κατεβάζει εικόνες και χτίζει την εφαρμογή. Μετά άνοιξε το <http://localhost:8080>.
 Σταμάτημα: `Ctrl+C` και μετά `docker compose down`.
 
-**Έτοιμο image από το GitHub** (μετά την έκδοση v0.2.0):
+**Έτοιμο image από το GitHub** (μετά την έκδοση v0.3.0):
 
 ```bash
-docker pull ghcr.io/nikospanagis/escapehub_project:v0.2.0
+docker pull ghcr.io/nikospanagis/escapehub_project:v0.3.0
 ```
 
 **Έκδοση και commit:** το <http://localhost:8080/actuator/info> δείχνει την έκδοση (`build.version`) και το commit (`git.commit`) της εφαρμογής που τρέχει.
