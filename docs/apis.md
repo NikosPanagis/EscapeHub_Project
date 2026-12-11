@@ -188,3 +188,11 @@
    User-Agent: escapehub.source.user-agent, με σύνδεσμο επικοινωνίας, όπως ζητά η πολιτική της Wikimedia.
    Σφάλματα: timeout, σφάλμα δικτύου, απάντηση 4xx/5xx (π.χ. 429 για πολλά αιτήματα) ή απάντηση που δεν διαβάζεται γίνονται SourceUnavailableException. Οι οθόνες την πιάνουν και δείχνουν φιλικό μήνυμα αντί για σελίδα σφάλματος.
    Tests: WikidataSourceTest, χωρίς internet: mock server για κανονική απάντηση, 500, 429 και διακοπή δικτύου, και τοπικός server που αργεί για τον έλεγχο του timeout.
+
+## Συσχέτιση πηγών
+
+Η αποστολή συνδυάζει πληροφορίες από δύο εξωτερικές πηγές (Open Library και Wikidata) στην αλυσίδα γρίφων **A1 → A2**:
+
+1. **Βήμα 1 — Open Library (Γρίφος A1):** Ο παίκτης αναζητά το έργο *Dracula* στο Open Library και εντοπίζει τον συγγραφέα (**Bram Stoker**) και το έτος πρώτης έκδοσης (**1897**).
+2. **Βήμα 2 — Wikidata & Συσχέτιση από τον παίκτη (Γρίφος A2):** Το εύρημα της πρώτης αναζήτησης (`Bram Stoker`) χρησιμοποιείται ως είσοδος στο Wikidata. Από την εγγραφή του συγγραφέα (`Q36184`) η εφαρμογή επιστρέφει μέσω της ιδιότητας `P19` (*place of birth*) τον τόπο γέννησης (**Clontarf**, `Q2328356`). Στη συνέχεια, ο παίκτης εντοπίζει τη διοικητική υπαγωγή της περιοχής μέσω της ιδιότητας `P131` (*located in the administrative territorial entity*), καταλήγοντας στην πόλη **Dublin** (`Q1761`), η οποία αποτελεί τη σωστή απάντηση του γρίφου A2.
+3. **Αναπαραγωγιμότητα με Snapshots & Test:** Όλες οι απαντήσεις αποθηκεύονται τοπικά στον φάκελο `src/main/resources/snapshots/` (`openlibrary-dracula-stoker.json`, `wikidata-search-bram-stoker.json`, `wikidata-entities-bram-stoker.json`, `wikidata-places-bram-stoker.json`, `wikidata-clontarf.json`), ενώ το `SourceCorrelationTest` επαληθεύει ολόκληρη την αλυσίδα (συμπεριλαμβανομένου του `P131 = Q1761` στο `wikidata-clontarf.json`) χωρίς ζωντανές κλήσεις δικτύου.
