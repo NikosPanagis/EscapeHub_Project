@@ -1,4 +1,4 @@
-//1.Wikidata API
+πω//1.Wikidata API
 **Τι δίνει: Μας δίνει δομημένες πληροφορίες για πρόσωπα,γεγονότα και έργα ταυτοποιημένα με μοναδικό κωδικό οντότητας (Q-ID)
 **Παράδειγμα αιτήματος: https://www.wikidata.org/w/api.php?action=wbsearchentities&search=Mary%20Shelley&language=en&format=json
 **Παράδειγμα απάντησης σε JSON:
@@ -188,3 +188,14 @@
    User-Agent: escapehub.source.user-agent, με σύνδεσμο επικοινωνίας, όπως ζητά η πολιτική της Wikimedia.
    Σφάλματα: timeout, σφάλμα δικτύου, απάντηση 4xx/5xx (π.χ. 429 για πολλά αιτήματα) ή απάντηση που δεν διαβάζεται γίνονται SourceUnavailableException. Οι οθόνες την πιάνουν και δείχνουν φιλικό μήνυμα αντί για σελίδα σφάλματος.
    Tests: WikidataSourceTest, χωρίς internet: mock server για κανονική απάντηση, 500, 429 και διακοπή δικτύου, και τοπικός server που αργεί για τον έλεγχο του timeout.
+
+## Συσχέτιση πηγών
+
+Η αποστολή συνδυάζει πληροφορίες από δύο εξωτερικές πηγές (Open Library και Wikidata) στην αλυσίδα γρίφων **A1 → A2**:
+
+1. **Βήμα 1 — Open Library (Γρίφος A1):** Ο παίκτης αναζητά το έργο *Dracula* στο Open Library και εντοπίζει τον συγγραφέα (**Bram Stoker**) και το έτος πρώτης έκδοσης (**1897**).
+2. **Βήμα 2 — Wikidata (Γρίφος A2):** Το εύρημα της πρώτης αναζήτησης (`Bram Stoker`) χρησιμοποιείται ως είσοδος στο Wikidata. Από την εγγραφή του συγγραφέα (`Q36184`) εντοπίζεται ο τόπος γέννησης (**Clontarf**, `Q2328356`) μέσω της ιδιότητας `P19` (*place of birth*), και μέσω της ιδιότητας `P131` (*located in the administrative territorial entity*) προκύπτει η πόλη **Dublin** (`Q1761`), η οποία αποτελεί τη σωστή απάντηση του γρίφου A2.
+3. **Αναπαραγωγιμότητα με Snapshots:** Όλες οι απαντήσεις των δύο πηγών αποθηκεύονται τοπικά στον φάκελο `src/main/resources/snapshots/` (`openlibrary-dracula-stoker.json`, `wikidata-search-bram-stoker.json`, `wikidata-entities-bram-stoker.json`, `wikidata-places-bram-stoker.json`, `wikidata-clontarf.json`), ώστε η αλυσίδα να επαληθεύεται αυτόματα χωρίς εξάρτηση από ζωντανές κλήσεις δικτύου.
+
+
+
