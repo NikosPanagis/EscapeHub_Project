@@ -11,29 +11,25 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import static org.hamcrest.Matchers.anyOf;
+import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
-@AutoConfigureMockMvc(addFilters = false)
-@Testcontainers
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
 @Transactional
 class UnlockBypassTest {
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:16-alpine");
 
     @Autowired
     private MockMvc mockMvc;
@@ -66,9 +62,21 @@ class UnlockBypassTest {
     }
 
     @Test
-    @WithMockUser(username = "alice_bypass")
+    void unlockStageWithoutLoginIsBlockedAndKeepsStageLocked() throws Exception {
+        mockMvc.perform(post("/api/teams/{teamId}/missions/whitby-manuscript/stages/path-final/unlock", teamA.getId())
+                        .with(csrf()))
+                .andExpect(status().is(anyOf(is(302), is(401), is(403))));
+
+        assertFalse(unlockService.isUnlocked(teamA.getId(), "whitby-manuscript", "path-final"));
+        assertFalse(unlockedStageRepository.existsByTeamIdAndMissionIdAndStageId(
+                teamA.getId(), "whitby-manuscript", "path-final"));
+    }
+
+    @Test
     void unlockFinalStageWithoutEvidenceReturns409AndKeepsStageLocked() throws Exception {
-        mockMvc.perform(post("/api/teams/{teamId}/missions/whitby-manuscript/stages/path-final/unlock", teamA.getId()))
+        mockMvc.perform(post("/api/teams/{teamId}/missions/whitby-manuscript/stages/path-final/unlock", teamA.getId())
+                        .with(user("alice_bypass").roles("USER"))
+                        .with(csrf()))
                 .andExpect(status().isConflict());
 
         assertFalse(unlockService.isUnlocked(teamA.getId(), "whitby-manuscript", "path-final"));
@@ -77,21 +85,27 @@ class UnlockBypassTest {
     }
 
     @Test
-    @WithMockUser(username = "alice_bypass")
-    void unlockStageForAnotherTeamReturns403Forbidden() throws Exception {
-        mockMvc.perform(post("/api/teams/{teamId}/missions/whitby-manuscript/stages/path-book/unlock", teamB.getId()))
+    void unlockStageForAnotherTeamReturns403AndKeepsStageLocked() throws Exception {
+        mockMvc.perform(post("/api/teams/{teamId}/missions/whitby-manuscript/stages/path-final/unlock", teamB.getId())
+                        .with(user("alice_bypass").roles("USER"))
+                        .with(csrf()))
                 .andExpect(status().isForbidden());
+
+        assertFalse(unlockService.isUnlocked(teamB.getId(), "whitby-manuscript", "path-final"));
+        assertFalse(unlockedStageRepository.existsByTeamIdAndMissionIdAndStageId(
+                teamB.getId(), "whitby-manuscript", "path-final"));
     }
 
     @Test
-    @WithMockUser(username = "alice_bypass")
     void unlockFinalStageWithAllRequiredEvidenceReturns200() throws Exception {
         evidenceService.addEvidence(teamA.getId(), "year-1897-stoker", "1897 & Stoker", "alice_bypass");
         evidenceService.addEvidence(teamA.getId(), "city-dublin", "Dublin", "alice_bypass");
         evidenceService.addEvidence(teamA.getId(), "word-b-raven", "RAVEN", "alice_bypass");
         evidenceService.addEvidence(teamA.getId(), "word-c-night", "NIGHT", "alice_bypass");
 
-        mockMvc.perform(post("/api/teams/{teamId}/missions/whitby-manuscript/stages/path-final/unlock", teamA.getId()))
+        mockMvc.perform(post("/api/teams/{teamId}/missions/whitby-manuscript/stages/path-final/unlock", teamA.getId())
+                        .with(user("alice_bypass").roles("USER"))
+                        .with(csrf()))
                 .andExpect(status().isOk());
 
         assertTrue(unlockedStageRepository.existsByTeamIdAndMissionIdAndStageId(
