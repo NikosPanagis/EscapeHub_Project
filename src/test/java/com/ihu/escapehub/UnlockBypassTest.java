@@ -7,17 +7,18 @@ import com.ihu.escapehub.unlock.UnlockService;
 import com.ihu.escapehub.unlock.UnlockedStageRepository;
 import com.ihu.escapehub.user.User;
 import com.ihu.escapehub.user.UserService;
+import com.vaadin.flow.server.VaadinService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 
-import static org.hamcrest.Matchers.anyOf;
-import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -61,11 +62,22 @@ class UnlockBypassTest {
         teamB = teamService.createTeam("Ομάδα Β Bypass", bob);
     }
 
+    private RequestPostProcessor vaadinCsrf() {
+        return request -> {
+            String token = "test-vaadin-csrf-token";
+            request.getSession(true).setAttribute(VaadinService.getCsrfTokenAttributeName(), token);
+            request.setParameter("v-csrf", token);
+            return request;
+        };
+    }
+
     @Test
-    void unlockStageWithoutLoginIsBlockedAndKeepsStageLocked() throws Exception {
+    void unlockStageWithoutLoginRedirectsToLoginAndKeepsStageLocked() throws Exception {
         mockMvc.perform(post("/api/teams/{teamId}/missions/whitby-manuscript/stages/path-final/unlock", teamA.getId())
-                        .with(csrf()))
-                .andExpect(status().is(anyOf(is(302), is(401), is(403))));
+                        .accept(MediaType.TEXT_HTML)
+                        .with(csrf())
+                        .with(vaadinCsrf()))
+                .andExpect(status().isFound());
 
         assertFalse(unlockService.isUnlocked(teamA.getId(), "whitby-manuscript", "path-final"));
         assertFalse(unlockedStageRepository.existsByTeamIdAndMissionIdAndStageId(
@@ -76,7 +88,8 @@ class UnlockBypassTest {
     void unlockFinalStageWithoutEvidenceReturns409AndKeepsStageLocked() throws Exception {
         mockMvc.perform(post("/api/teams/{teamId}/missions/whitby-manuscript/stages/path-final/unlock", teamA.getId())
                         .with(user("alice_bypass").roles("USER"))
-                        .with(csrf()))
+                        .with(csrf())
+                        .with(vaadinCsrf()))
                 .andExpect(status().isConflict());
 
         assertFalse(unlockService.isUnlocked(teamA.getId(), "whitby-manuscript", "path-final"));
@@ -88,7 +101,8 @@ class UnlockBypassTest {
     void unlockStageForAnotherTeamReturns403AndKeepsStageLocked() throws Exception {
         mockMvc.perform(post("/api/teams/{teamId}/missions/whitby-manuscript/stages/path-final/unlock", teamB.getId())
                         .with(user("alice_bypass").roles("USER"))
-                        .with(csrf()))
+                        .with(csrf())
+                        .with(vaadinCsrf()))
                 .andExpect(status().isForbidden());
 
         assertFalse(unlockService.isUnlocked(teamB.getId(), "whitby-manuscript", "path-final"));
@@ -105,7 +119,8 @@ class UnlockBypassTest {
 
         mockMvc.perform(post("/api/teams/{teamId}/missions/whitby-manuscript/stages/path-final/unlock", teamA.getId())
                         .with(user("alice_bypass").roles("USER"))
-                        .with(csrf()))
+                        .with(csrf())
+                        .with(vaadinCsrf()))
                 .andExpect(status().isOk());
 
         assertTrue(unlockedStageRepository.existsByTeamIdAndMissionIdAndStageId(
