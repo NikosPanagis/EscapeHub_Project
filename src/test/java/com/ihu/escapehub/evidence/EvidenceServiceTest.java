@@ -104,11 +104,18 @@ class EvidenceServiceTest {
 
     @Test
     void unlockAddsEvidenceToTeamJournal() {
-        evidenceService.unlock(TEAM_A, "city-dublin");
+        evidenceService.unlock(TEAM_A, "city-dublin", null);
 
         List<EvidenceEntry> entries = evidenceService.listForTeam(TEAM_A);
         assertEquals(1, entries.size());
         assertEquals("city-dublin", entries.getFirst().getEvidenceKey());
+    }
+
+    @Test
+    void unlockRecordsWhoFoundTheEvidence() {
+        evidenceService.unlock(TEAM_A, "word-c-night", "alice");
+
+        assertEquals("alice", evidenceService.listForTeam(TEAM_A).getFirst().getFoundBy());
     }
 
     @Test
