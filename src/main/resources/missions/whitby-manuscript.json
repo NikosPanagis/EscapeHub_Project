@@ -15,6 +15,7 @@
         },
         {
           "id": "A2", "type": "data",
+          "requires": ["year-1897-stoker"],
           "question": "Με το όνομα του συγγραφέα που βρήκες στο A1, βρες στο Wikidata πού γεννήθηκε. Σε ποια πόλη ανήκει αυτή η περιοχή;",
           "correctAnswer": "Dublin",
           "evidenceKey": "city-dublin"
