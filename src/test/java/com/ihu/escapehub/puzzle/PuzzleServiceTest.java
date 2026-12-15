@@ -4,6 +4,8 @@ import com.ihu.escapehub.mission.MissionDefinition;
 import com.ihu.escapehub.mission.MissionLoader;
 import com.ihu.escapehub.mission.PathDefinition;
 import com.ihu.escapehub.mission.PuzzleDefinition;
+import com.ihu.escapehub.unlock.StageLockedException;
+import com.ihu.escapehub.unlock.UnlockService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,6 +31,9 @@ class PuzzleServiceTest {
 
     @Mock
     private EvidenceUnlocker evidenceUnlocker;
+
+    @Mock
+    private UnlockService unlockService;
 
     private PuzzleService puzzleService;
 
@@ -158,5 +163,54 @@ class PuzzleServiceTest {
                 puzzleService.submit(1L, "p1", "test")
         );
         verifyNoInteractions(repository, evidenceUnlocker);
+    }
+
+    @Test
+    void submitWhenPuzzleRequiresNotMetThrowsStageLockedException() {
+        PuzzleDefinition puzzleA2 = mock(PuzzleDefinition.class);
+        when(puzzleA2.id()).thenReturn("A2");
+        when(puzzleA2.requires()).thenReturn(List.of("year-1897-stoker"));
+
+        PathDefinition path = new PathDefinition("path-a", "Διαδρομή Α", List.of(puzzleA2));
+        MissionDefinition mission = new MissionDefinition("m1", "Αποστολή 1", "Περιγραφή", List.of(path));
+        when(missionLoader.findAll()).thenReturn(List.of(mission));
+        when(unlockService.isUnlocked(1L, "m1", "path-a")).thenReturn(true);
+        when(unlockService.hasRequiredEvidence(1L, List.of("year-1897-stoker"))).thenReturn(false);
+
+        PuzzleService serviceWithUnlock = new PuzzleService(
+                missionLoader, repository, evidenceUnlocker, new PuzzleFactory(), unlockService
+        );
+
+        assertThrows(StageLockedException.class, () ->
+                serviceWithUnlock.submit(1L, "A2", "Dublin")
+        );
+        verifyNoInteractions(repository, evidenceUnlocker);
+    }
+
+    @Test
+    void submitWhenPuzzleRequiresMetSolvesAndUnlocksEvidence() {
+        PuzzleDefinition puzzleA2 = mock(PuzzleDefinition.class);
+        when(puzzleA2.id()).thenReturn("A2");
+        when(puzzleA2.type()).thenReturn("text");
+        when(puzzleA2.correctAnswer()).thenReturn("Dublin");
+        when(puzzleA2.evidenceKey()).thenReturn("city-dublin");
+        when(puzzleA2.requires()).thenReturn(List.of("year-1897-stoker"));
+
+        PathDefinition path = new PathDefinition("path-a", "Διαδρομή Α", List.of(puzzleA2));
+        MissionDefinition mission = new MissionDefinition("m1", "Αποστολή 1", "Περιγραφή", List.of(path));
+        when(missionLoader.findAll()).thenReturn(List.of(mission));
+        when(unlockService.isUnlocked(1L, "m1", "path-a")).thenReturn(true);
+        when(unlockService.hasRequiredEvidence(1L, List.of("year-1897-stoker"))).thenReturn(true);
+        when(repository.existsByTeamIdAndPuzzleId(1L, "A2")).thenReturn(false);
+
+        PuzzleService serviceWithUnlock = new PuzzleService(
+                missionLoader, repository, evidenceUnlocker, new PuzzleFactory(), unlockService
+        );
+
+        PuzzleStatus status = serviceWithUnlock.submit(1L, "A2", "Dublin");
+
+        assertEquals(PuzzleStatus.SOLVED, status);
+        verify(repository, times(1)).save(any(SolvedPuzzle.class));
+        verify(evidenceUnlocker, times(1)).unlock(1L, "city-dublin");
     }
 }
