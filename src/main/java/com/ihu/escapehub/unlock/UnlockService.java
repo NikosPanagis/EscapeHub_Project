@@ -28,9 +28,7 @@ public class UnlockService {
         this.unlockedStageRepository = unlockedStageRepository;
     }
 
-    /**
-     * Ελέγχει αν η ομάδα έχει συλλέξει όλα τα απαιτούμενα στοιχεία (requires) για το stageId.
-     */
+
     public boolean isUnlocked(Long teamId, String missionId, String stageId) {
         if (teamId == null) {
             throw new IllegalArgumentException("Η ομάδα είναι υποχρεωτική.");
@@ -43,8 +41,15 @@ public class UnlockService {
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Άγνωστη διαδρομή/στάδιο: " + stageId));
 
-        List<String> requiredKeys = stage.safeRequires();
-        if (requiredKeys.isEmpty()) {
+        return hasRequiredEvidence(teamId, stage.safeRequires());
+    }
+
+
+    public boolean hasRequiredEvidence(Long teamId, List<String> requiredKeys) {
+        if (teamId == null) {
+            throw new IllegalArgumentException("Η ομάδα είναι υποχρεωτική.");
+        }
+        if (requiredKeys == null || requiredKeys.isEmpty()) {
             return true;
         }
 
@@ -55,9 +60,6 @@ public class UnlockService {
         return teamEvidenceKeys.containsAll(requiredKeys);
     }
 
-    /**
-     * Ξεκλειδώνει ρητά το στάδιο αν πληρούνται οι προϋποθέσεις και το αποθηκεύει στη βάση.
-     */
     public void unlock(Long teamId, String missionId, String stageId) {
         if (!isUnlocked(teamId, missionId, stageId)) {
             throw new StageLockedException("Δεν υπάρχουν όλα τα απαιτούμενα στοιχεία για το στάδιο: " + stageId);
@@ -67,9 +69,6 @@ public class UnlockService {
         }
     }
 
-    /**
-     * Επιστρέφει τα IDs όλων των σταδίων που είναι ανοιχτά για την ομάδα (για την οθόνη του Μίλτου).
-     */
     public Set<String> unlockedStages(Long teamId, String missionId) {
         MissionDefinition mission = missionLoader.findById(missionId)
                 .orElseThrow(() -> new IllegalArgumentException("Άγνωστη αποστολή: " + missionId));

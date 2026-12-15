@@ -57,6 +57,8 @@ public class PuzzleService {
         PuzzleDefinition definition = findPuzzleDefinition(puzzleId)
                 .orElseThrow(() -> new IllegalArgumentException("Ο γρίφος δεν βρέθηκε: " + puzzleId));
 
+        ensurePuzzleUnlocked(teamId, definition);
+
         Puzzle puzzle = puzzleFactory.create(definition);
 
         if (!puzzle.isCorrect(answer)) {
@@ -76,6 +78,15 @@ public class PuzzleService {
         }
 
         return PuzzleStatus.SOLVED;
+    }
+
+    private void ensurePuzzleUnlocked(Long teamId, PuzzleDefinition definition) {
+        if (unlockService == null || definition.requires() == null || definition.requires().isEmpty()) {
+            return;
+        }
+        if (!unlockService.hasRequiredEvidence(teamId, definition.requires())) {
+            throw new StageLockedException("Λείπουν απαιτούμενα στοιχεία για τον γρίφο: " + definition.id());
+        }
     }
 
     private void ensureStageUnlocked(Long teamId, String puzzleId) {
