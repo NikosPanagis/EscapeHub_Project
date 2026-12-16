@@ -1,5 +1,6 @@
 package com.ihu.escapehub.mission;
 
+import com.ihu.escapehub.TestcontainersConfiguration;
 import com.ihu.escapehub.evidence.EvidenceEntry;
 import com.ihu.escapehub.evidence.EvidenceService;
 import com.ihu.escapehub.puzzle.PuzzleService;
@@ -9,9 +10,9 @@ import com.ihu.escapehub.unlock.UnlockService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.transaction.annotation.Transactional;
-import com.ihu.escapehub.TestcontainersConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
@@ -20,6 +21,7 @@ import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
+@AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 @Transactional
 class MissionCompletionIT {
@@ -36,13 +38,8 @@ class MissionCompletionIT {
         Long teamId = TEAM_SEQ.incrementAndGet();
 
         solvePathA(teamId);
-
-
         solvePathB(teamId);
-
-
         solvePathC(teamId);
-
 
         assertTrue(unlockService.isUnlocked(teamId, MISSION_ID, "path-final"));
         unlockService.unlock(teamId, MISSION_ID, "path-final");
@@ -59,15 +56,9 @@ class MissionCompletionIT {
     void completeMission_orderCAB_succeeds() {
         Long teamId = TEAM_SEQ.incrementAndGet();
 
-
         solvePathC(teamId);
-
-
         solvePathA(teamId);
-
-
         solvePathB(teamId);
-
 
         assertTrue(unlockService.isUnlocked(teamId, MISSION_ID, "path-final"));
         unlockService.unlock(teamId, MISSION_ID, "path-final");
@@ -80,9 +71,7 @@ class MissionCompletionIT {
     void finalStage_withOnlyOnePath_fails() {
         Long teamId = TEAM_SEQ.incrementAndGet();
 
-
         solvePathA(teamId);
-
 
         assertFalse(unlockService.isUnlocked(teamId, MISSION_ID, "path-final"));
         assertThrows(StageLockedException.class, () ->
@@ -106,7 +95,6 @@ class MissionCompletionIT {
     }
 
     private void solvePathB(Long teamId) {
-
         String answerB1 = puzzleService.findPuzzleDefinition("B1")
                 .orElseThrow()
                 .correctAnswer();
@@ -114,7 +102,6 @@ class MissionCompletionIT {
     }
 
     private void solvePathC(Long teamId) {
-
         String answerC1 = puzzleService.findPuzzleDefinition("C1")
                 .orElseThrow()
                 .correctAnswer();
