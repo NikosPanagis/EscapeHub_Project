@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 @Transactional
-class MissionCompletionIT {
+class MissionCompletionIntegrationTest {
 
     @Autowired private PuzzleService puzzleService;
     @Autowired private UnlockService unlockService;
