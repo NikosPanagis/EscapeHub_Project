@@ -11,6 +11,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -21,12 +22,13 @@ public class PuzzleService {
     private final EvidenceUnlocker evidenceUnlocker;
     private final PuzzleFactory puzzleFactory;
     private final UnlockService unlockService;
+    private final CoopService coopService;
 
     public PuzzleService(MissionLoader missionLoader,
                          SolvedPuzzleRepository solvedPuzzleRepository,
                          EvidenceUnlocker evidenceUnlocker,
                          PuzzleFactory puzzleFactory) {
-        this(missionLoader, solvedPuzzleRepository, evidenceUnlocker, puzzleFactory, null);
+        this(missionLoader, solvedPuzzleRepository, evidenceUnlocker, puzzleFactory, null, null);
     }
 
     @Autowired
@@ -34,12 +36,14 @@ public class PuzzleService {
                          SolvedPuzzleRepository solvedPuzzleRepository,
                          EvidenceUnlocker evidenceUnlocker,
                          PuzzleFactory puzzleFactory,
-                         UnlockService unlockService) {
+                         UnlockService unlockService,
+                         CoopService coopService) {
         this.missionLoader = missionLoader;
         this.solvedPuzzleRepository = solvedPuzzleRepository;
         this.evidenceUnlocker = evidenceUnlocker;
         this.puzzleFactory = puzzleFactory;
         this.unlockService = unlockService;
+        this.coopService = coopService;
     }
 
     public PuzzleStatus status(Long teamId, String puzzleId) {
@@ -49,15 +53,29 @@ public class PuzzleService {
         return PuzzleStatus.UNSOLVED;
     }
 
+    public PuzzleStatus submit(Long teamId, String puzzleId, String answer) {
+        return submit(teamId, null, puzzleId, answer);
+    }
+
     // Σημείωση: Δεν χρησιμοποιείται @Transactional εδώ, γιατί σε περίπτωση DataIntegrityViolationException
     // το transaction θα μαρκαριζόταν ως rollback-only και θα πετούσε UnexpectedRollbackException.
-    public PuzzleStatus submit(Long teamId, String puzzleId, String answer) {
+    /**
+     * Same as {@link #submit(Long, String, String)}, but also records in the evidence journal
+     * which player solved the puzzle ({@code username} may be {@code null} when unknown).
+     */
+    public PuzzleStatus submit(Long teamId, String username, String puzzleId, String answer) {
         ensureStageUnlocked(teamId, puzzleId);
 
         PuzzleDefinition definition = findPuzzleDefinition(puzzleId)
                 .orElseThrow(() -> new IllegalArgumentException("Ο γρίφος δεν βρέθηκε: " + puzzleId));
 
         Puzzle puzzle = puzzleFactory.create(definition);
+
+        // Checked before the answer, so a player cannot learn whether the answer is right
+        // before the team has finished its part of the cooperation.
+        if (puzzle instanceof CoopPuzzle coopPuzzle && !isCoopReady(teamId, coopPuzzle)) {
+            return PuzzleStatus.WAITING_FOR_TEAM;
+        }
 
         if (!puzzle.isCorrect(answer)) {
             return status(teamId, puzzleId);
@@ -72,10 +90,49 @@ public class PuzzleService {
                 }
                 throw e;
             }
-            evidenceUnlocker.unlock(teamId, definition.evidenceKey());
+            evidenceUnlocker.unlock(teamId, definition.evidenceKey(), username);
         }
 
         return PuzzleStatus.SOLVED;
+    }
+
+    /**
+     * A player gives their piece of a cooperative puzzle.
+     * The same stage rule as {@link #submit(Long, String, String, String)} applies,
+     * so a locked path cannot be played through this call.
+     *
+     * @throws StageLockedException     if the puzzle's path is still locked for the team
+     * @throws IllegalArgumentException if the puzzle does not exist or is not cooperative
+     */
+    public ContributionResult contribute(Long teamId, String username, String puzzleId, String pieceId) {
+        ensureStageUnlocked(teamId, puzzleId);
+        return coopService().contribute(teamId, username, coopPuzzle(puzzleId), pieceId);
+    }
+
+    /** Usernames of the players who have given a piece so far, for the cooperative puzzle screen. */
+    public List<String> contributors(Long teamId, String puzzleId) {
+        return coopService().contributors(teamId, puzzleId);
+    }
+
+    private CoopPuzzle coopPuzzle(String puzzleId) {
+        PuzzleDefinition definition = findPuzzleDefinition(puzzleId)
+                .orElseThrow(() -> new IllegalArgumentException("Ο γρίφος δεν βρέθηκε: " + puzzleId));
+        if (puzzleFactory.create(definition) instanceof CoopPuzzle coop) {
+            return coop;
+        }
+        throw new IllegalArgumentException("Ο γρίφος δεν είναι γρίφος συνεργασίας: " + puzzleId);
+    }
+
+    private CoopService coopService() {
+        if (coopService == null) {
+            throw new IllegalStateException("Οι γρίφοι συνεργασίας δεν είναι διαθέσιμοι.");
+        }
+        return coopService;
+    }
+
+    private boolean isCoopReady(Long teamId, CoopPuzzle puzzle) {
+        // Without CoopService we cannot know who contributed, so the puzzle stays closed.
+        return coopService != null && coopService.isReady(teamId, puzzle);
     }
 
     private void ensureStageUnlocked(Long teamId, String puzzleId) {
