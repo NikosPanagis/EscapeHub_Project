@@ -39,8 +39,8 @@ public class EvidenceService implements EvidenceUnlocker {
     }
 
     @Override
-    public void unlock(Long teamId, String evidenceKey) {
-        addEvidence(teamId, evidenceKey, null, null);
+    public void unlock(Long teamId, String evidenceKey, String foundBy) {
+        addEvidence(teamId, evidenceKey, null, foundBy);
     }
 
     public List<EvidenceEntry> listForTeam(Long teamId) {

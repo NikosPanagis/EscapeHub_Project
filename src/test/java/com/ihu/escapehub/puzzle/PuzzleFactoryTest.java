@@ -3,6 +3,8 @@ package com.ihu.escapehub.puzzle;
 import com.ihu.escapehub.mission.PuzzleDefinition;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class PuzzleFactoryTest {
@@ -33,6 +35,26 @@ class PuzzleFactoryTest {
     @Test
     void unknownTypeThrowsException() {
         PuzzleDefinition definition = new PuzzleDefinition("p1", "image", "Ερώτηση;", "Απάντηση", "ev_1");
+        assertThrows(IllegalArgumentException.class, () -> factory.create(definition));
+    }
+
+    @Test
+    void coopTypeCreatesCoopPuzzleWithPiecesAndMinPlayers() {
+        PuzzleDefinition definition = new PuzzleDefinition("C1", "coop", "Ερώτηση;", "NIGHT", "word-c-night",
+                null, 2, List.of("message", "key"), null);
+
+        Puzzle puzzle = factory.create(definition);
+
+        CoopPuzzle coop = assertInstanceOf(CoopPuzzle.class, puzzle);
+        assertEquals(2, coop.minPlayers());
+        assertEquals(List.of("message", "key"), coop.pieceIds());
+        assertTrue(coop.isCorrect("night"));
+    }
+
+    @Test
+    void coopTypeWithoutPiecesThrowsException() {
+        PuzzleDefinition definition = new PuzzleDefinition("C1", "coop", "Ερώτηση;", "NIGHT", "word-c-night");
+
         assertThrows(IllegalArgumentException.class, () -> factory.create(definition));
     }
 }

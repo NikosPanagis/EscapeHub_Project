@@ -35,6 +35,9 @@ class PuzzleServiceTest {
     @Mock
     private UnlockService unlockService;
 
+    @Mock
+    private CoopService coopService;
+
     private PuzzleService puzzleService;
 
     @BeforeEach
@@ -80,7 +83,7 @@ class PuzzleServiceTest {
         // 3. Σωστή απάντηση: μεταβαίνει σε SOLVED και ξεκλειδώνει το στοιχείο
         assertEquals(PuzzleStatus.SOLVED, puzzleService.submit(1L, "p1", "Bram Stoker"));
         assertEquals(PuzzleStatus.SOLVED, puzzleService.status(1L, "p1"));
-        verify(evidenceUnlocker, times(1)).unlock(1L, "diary_page_1");
+        verify(evidenceUnlocker, times(1)).unlock(1L, "diary_page_1", null);
     }
 
     @Test
@@ -104,7 +107,7 @@ class PuzzleServiceTest {
 
         assertEquals(PuzzleStatus.SOLVED, status);
         verify(repository, times(1)).save(any(SolvedPuzzle.class));
-        verify(evidenceUnlocker, times(1)).unlock(1L, "diary_page_1");
+        verify(evidenceUnlocker, times(1)).unlock(1L, "diary_page_1", null);
     }
 
     @Test
@@ -178,12 +181,71 @@ class PuzzleServiceTest {
         when(unlockService.hasRequiredEvidence(1L, List.of("year-1897-stoker"))).thenReturn(false);
 
         PuzzleService serviceWithUnlock = new PuzzleService(
-                missionLoader, repository, evidenceUnlocker, new PuzzleFactory(), unlockService
+                missionLoader, repository, evidenceUnlocker, new PuzzleFactory(), unlockService, null
         );
 
         assertThrows(StageLockedException.class, () ->
                 serviceWithUnlock.submit(1L, "A2", "Dublin")
         );
+        verifyNoInteractions(repository, evidenceUnlocker);
+    }
+
+    // --- Cooperative puzzle (C1) ---
+
+    private PuzzleService coopAwareService() {
+        return new PuzzleService(missionLoader, repository, evidenceUnlocker, new PuzzleFactory(), null, coopService);
+    }
+
+    private PuzzleDefinition coopDefinition() {
+        return new PuzzleDefinition("c1", "coop", "Ποια λέξη βγαίνει;", "NIGHT", "word-c-night",
+                null, 2, List.of("message", "key"), null);
+    }
+
+    @Test
+    void coopCorrectAnswerIsRejectedUntilTeamIsReady() {
+        stubPuzzleInLoader(coopDefinition());
+        when(coopService.isReady(eq(1L), any(CoopPuzzle.class))).thenReturn(false);
+
+        assertEquals(PuzzleStatus.WAITING_FOR_TEAM, coopAwareService().submit(1L, "c1", "NIGHT"));
+        verify(repository, never()).save(any());
+        verifyNoInteractions(evidenceUnlocker);
+    }
+
+    @Test
+    void coopWrongAnswerBeforeReadyAlsoWaitsSoTheAnswerIsNotRevealed() {
+        stubPuzzleInLoader(coopDefinition());
+        when(coopService.isReady(eq(1L), any(CoopPuzzle.class))).thenReturn(false);
+
+        assertEquals(PuzzleStatus.WAITING_FOR_TEAM, coopAwareService().submit(1L, "c1", "λάθος"));
+    }
+
+    @Test
+    void coopCorrectAnswerSolvesWhenTeamIsReady() {
+        stubPuzzleInLoader(coopDefinition());
+        when(coopService.isReady(eq(1L), any(CoopPuzzle.class))).thenReturn(true);
+        when(repository.existsByTeamIdAndPuzzleId(1L, "c1")).thenReturn(false);
+
+        assertEquals(PuzzleStatus.SOLVED, coopAwareService().submit(1L, "c1", "night"));
+        verify(repository).save(any(SolvedPuzzle.class));
+        verify(evidenceUnlocker).unlock(1L, "word-c-night", null);
+    }
+
+    @Test
+    void coopWrongAnswerWhenTeamIsReadyStaysUnsolved() {
+        stubPuzzleInLoader(coopDefinition());
+        when(coopService.isReady(eq(1L), any(CoopPuzzle.class))).thenReturn(true);
+        when(repository.existsByTeamIdAndPuzzleId(1L, "c1")).thenReturn(false);
+
+        assertEquals(PuzzleStatus.UNSOLVED, coopAwareService().submit(1L, "c1", "DAY"));
+        verifyNoInteractions(evidenceUnlocker);
+    }
+
+    @Test
+    void coopPuzzleStaysClosedWithoutCoopService() {
+        stubPuzzleInLoader(coopDefinition());
+
+        // The short constructor has no CoopService, so nobody can prove the cooperation happened.
+        assertEquals(PuzzleStatus.WAITING_FOR_TEAM, puzzleService.submit(1L, "c1", "NIGHT"));
         verifyNoInteractions(repository, evidenceUnlocker);
     }
 
@@ -204,13 +266,49 @@ class PuzzleServiceTest {
         when(repository.existsByTeamIdAndPuzzleId(1L, "A2")).thenReturn(false);
 
         PuzzleService serviceWithUnlock = new PuzzleService(
-                missionLoader, repository, evidenceUnlocker, new PuzzleFactory(), unlockService
+                missionLoader, repository, evidenceUnlocker, new PuzzleFactory(), unlockService, null
         );
 
         PuzzleStatus status = serviceWithUnlock.submit(1L, "A2", "Dublin");
 
         assertEquals(PuzzleStatus.SOLVED, status);
         verify(repository, times(1)).save(any(SolvedPuzzle.class));
-        verify(evidenceUnlocker, times(1)).unlock(1L, "city-dublin");
+        verify(evidenceUnlocker, times(1)).unlock(1L, "city-dublin", null);
+    }
+
+    @Test
+    void solverIsRecordedInEvidenceJournal() {
+        stubPuzzleInLoader(sampleDefinition("text"));
+        when(repository.existsByTeamIdAndPuzzleId(1L, "p1")).thenReturn(false);
+
+        assertEquals(PuzzleStatus.SOLVED, puzzleService.submit(1L, "alice", "p1", "Bram Stoker"));
+        verify(evidenceUnlocker).unlock(1L, "diary_page_1", "alice");
+    }
+
+    @Test
+    void contributeLoadsTheCoopPuzzleAndPassesItToCoopService() {
+        stubPuzzleInLoader(coopDefinition());
+        when(coopService.contribute(eq(1L), eq("alice"), any(CoopPuzzle.class), eq("message")))
+                .thenReturn(ContributionResult.ACCEPTED);
+
+        assertEquals(ContributionResult.ACCEPTED, coopAwareService().contribute(1L, "alice", "c1", "message"));
+    }
+
+    @Test
+    void contributeToNonCoopPuzzleIsRejected() {
+        stubPuzzleInLoader(sampleDefinition("text"));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> coopAwareService().contribute(1L, "alice", "p1", "message"));
+        verifyNoInteractions(coopService);
+    }
+
+    @Test
+    void contributeToUnknownPuzzleIsRejected() {
+        stubPuzzleInLoader(coopDefinition());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> coopAwareService().contribute(1L, "alice", "nope", "message"));
+        verifyNoInteractions(coopService);
     }
 }

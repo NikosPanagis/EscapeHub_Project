@@ -5,6 +5,7 @@ import com.ihu.escapehub.puzzle.PuzzleService;
 import com.ihu.escapehub.puzzle.PuzzleStatus;
 import com.ihu.escapehub.team.CurrentTeamService;
 import com.ihu.escapehub.unlock.StageLockedException;
+import com.ihu.escapehub.user.User;
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
@@ -81,7 +82,8 @@ public class PuzzleView extends VerticalLayout implements HasUrlParameter<String
             return;
         }
         try {
-            PuzzleStatus result = puzzleService.submit(teamId, puzzle.id(), answerField.getValue());
+            String username = currentTeamService.currentUser().map(User::getUsername).orElse(null);
+            PuzzleStatus result = puzzleService.submit(teamId, username, puzzle.id(), answerField.getValue());
             if (result == PuzzleStatus.SOLVED) {
                 showMessage("Σωστό!", NotificationVariant.LUMO_SUCCESS);
                 answerField.setEnabled(false);
