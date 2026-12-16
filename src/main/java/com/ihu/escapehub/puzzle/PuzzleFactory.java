@@ -24,6 +24,12 @@ public class PuzzleFactory {
                     definition.correctAnswer(),
                     null
             );
+            case "coop" -> new CoopPuzzle(
+                    definition.id(),
+                    definition.correctAnswer(),
+                    definition.minPlayers(),
+                    definition.safePieces()
+            );
             default -> throw new IllegalArgumentException("Άγνωστος τύπος γρίφου: " + definition.type());
         };
     }
