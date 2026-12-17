@@ -69,6 +69,13 @@ public class PuzzleView extends VerticalLayout implements HasUrlParameter<String
             return;
         }
 
+        // Γρίφος συνεργασίας: δική του οθόνη (CoopPuzzlePanel), #25.
+        if ("coop".equalsIgnoreCase(puzzle.type() == null ? "" : puzzle.type().trim())) {
+            String username = currentTeamService.currentUser().map(User::getUsername).orElse(null);
+            add(new CoopPuzzlePanel(puzzleService, puzzle, teamId, username, this::showSolved));
+            return;
+        }
+
         TextField answerField = new TextField("Η απάντησή σου");
         answerField.setWidthFull();
         Button submitButton = new Button("Απάντηση");
