@@ -57,4 +57,24 @@ class PuzzleFactoryTest {
 
         assertThrows(IllegalArgumentException.class, () -> factory.create(definition));
     }
+
+    @Test
+    void sequenceTypeCreatesSequencePuzzleWithSteps() {
+        PuzzleDefinition definition = new PuzzleDefinition("B1", "sequence", "Ερώτηση;", "2,1", "word-b-raven",
+                List.of("πρώτο", "δεύτερο"), null, null, null);
+
+        Puzzle puzzle = factory.create(definition);
+
+        SequencePuzzle sequence = assertInstanceOf(SequencePuzzle.class, puzzle);
+        assertEquals(List.of("πρώτο", "δεύτερο"), sequence.steps());
+        assertTrue(sequence.isCorrect("2,1"));
+        assertFalse(sequence.isCorrect("1,2"));
+    }
+
+    @Test
+    void sequenceTypeWithoutStepsThrowsException() {
+        PuzzleDefinition definition = new PuzzleDefinition("B1", "sequence", "Ερώτηση;", "1,2", "word-b-raven");
+
+        assertThrows(IllegalArgumentException.class, () -> factory.create(definition));
+    }
 }

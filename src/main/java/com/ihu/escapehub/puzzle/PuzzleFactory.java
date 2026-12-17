@@ -24,6 +24,11 @@ public class PuzzleFactory {
                     definition.correctAnswer(),
                     null
             );
+            case "sequence" -> new SequencePuzzle(
+                    definition.id(),
+                    definition.safeSteps(),
+                    definition.correctAnswer()
+            );
             case "coop" -> new CoopPuzzle(
                     definition.id(),
                     definition.correctAnswer(),

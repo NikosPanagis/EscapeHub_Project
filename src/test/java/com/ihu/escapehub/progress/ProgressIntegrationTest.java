@@ -42,7 +42,7 @@ class ProgressIntegrationTest {
 
         // When: η ομάδα ξεκινά την αποστολή και λύνει τον γρίφο B1
         catalogService.start(teamId, MISSION_ID);
-        PuzzleStatus status = puzzleService.submit(teamId, "B1", "RAVEN");
+        PuzzleStatus status = puzzleService.submit(teamId, "B1", "3,5,1,4,2");
 
         // Then: ο γρίφος λύθηκε και η αποστολή φαίνεται ξεκινημένη
         assertEquals(PuzzleStatus.SOLVED, status);
