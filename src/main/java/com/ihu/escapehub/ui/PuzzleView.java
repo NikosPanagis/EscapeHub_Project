@@ -54,6 +54,10 @@ public class PuzzleView extends VerticalLayout implements HasUrlParameter<String
             add(new NoTeamNotice());
             return;
         }
+        if ("sequence".equalsIgnoreCase(puzzle.get().type() == null ? "" : puzzle.get().type().trim())) {
+            showSequencePuzzle(puzzle.get(), teamId.get());
+            return;
+        }
         showPuzzle(puzzle.get(), teamId.get());
     }
 
@@ -102,6 +106,35 @@ public class PuzzleView extends VerticalLayout implements HasUrlParameter<String
         } catch (StageLockedException ex) {
             showMessage("Αυτή η διαδρομή είναι ακόμα κλειδωμένη.", NotificationVariant.LUMO_ERROR);
         }
+    }
+
+    private void showSequencePuzzle(PuzzleDefinition puzzle, Long teamId) {
+        add(new Paragraph(puzzle.question()));
+        if (puzzleService.status(teamId, puzzle.id()) == PuzzleStatus.SOLVED) {
+            showSolved();
+            return;
+        }
+        add(new SequencePuzzlePanel(puzzle.safeSteps(), order -> submitOrder(puzzle, teamId, order)));
+    }
+
+    private boolean submitOrder(PuzzleDefinition puzzle, Long teamId, String order) {
+        if (puzzleService.status(teamId, puzzle.id()) == PuzzleStatus.SOLVED) {
+            showMessage("Ο γρίφος λύθηκε μόλις από άλλο μέλος της ομάδας.", NotificationVariant.LUMO_CONTRAST);
+            showSolved();
+            return true;
+        }
+        try {
+            String username = currentTeamService.currentUser().map(User::getUsername).orElse(null);
+            if (puzzleService.submit(teamId, username, puzzle.id(), order) == PuzzleStatus.SOLVED) {
+                showMessage("Σωστό!", NotificationVariant.LUMO_SUCCESS);
+                showSolved();
+                return true;
+            }
+            showMessage("Η σειρά δεν είναι σωστή. Ξεκίνα από την αρχή.", NotificationVariant.LUMO_ERROR);
+        } catch (StageLockedException ex) {
+            showMessage("Αυτή η διαδρομή είναι ακόμα κλειδωμένη.", NotificationVariant.LUMO_ERROR);
+        }
+        return false;
     }
 
     private void showSolved() {
