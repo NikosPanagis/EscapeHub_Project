@@ -5,7 +5,10 @@ import com.ihu.escapehub.puzzle.ContributionResult;
 import com.ihu.escapehub.puzzle.PuzzleService;
 import com.ihu.escapehub.puzzle.PuzzleStatus;
 import com.ihu.escapehub.unlock.StageLockedException;
+import com.vaadin.flow.component.AttachEvent;
+import com.vaadin.flow.component.DetachEvent;
 import com.vaadin.flow.component.Key;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
@@ -18,9 +21,9 @@ import java.util.List;
 import org.springframework.security.access.AccessDeniedException;
 
 /**
- * Οθόνη του γρίφου συνεργασίας (τύπος "coop").
- * Κάθε μέλος δίνει ένα κομμάτι και μετά η ομάδα δίνει την απάντηση.
- * Η οθόνη δεν αποφασίζει τίποτα: ρωτάει το PuzzleService και δείχνει το αποτέλεσμα.
+ - Οθόνη του γρίφου συνεργασίας (τύπος "coop").
+ - Κάθε μέλος δίνει ένα κομμάτι και μετά η ομάδα δίνει την απάντηση.
+ - Η οθόνη δεν αποφασίζει τίποτα: ρωτάει το PuzzleService και δείχνει το αποτέλεσμα.
  */
 public class CoopPuzzlePanel extends VerticalLayout {
 
@@ -34,6 +37,8 @@ public class CoopPuzzlePanel extends VerticalLayout {
     private final Long teamId;
     private final String username;
     private final Runnable onSolved;
+    private final CoopBroadcaster broadcaster;
+    private Runnable unregister;
 
     // Πεδία ορατά στο πακέτο, για να τα ελέγχει το CoopPuzzlePanelTest.
     final List<Button> pieceButtons = new ArrayList<>();
@@ -47,11 +52,17 @@ public class CoopPuzzlePanel extends VerticalLayout {
 
     public CoopPuzzlePanel(PuzzleService puzzleService, PuzzleDefinition puzzle,
                            Long teamId, String username, Runnable onSolved) {
+        this(puzzleService, puzzle, teamId, username, onSolved, null);
+    }
+
+    public CoopPuzzlePanel(PuzzleService puzzleService, PuzzleDefinition puzzle,
+                           Long teamId, String username, Runnable onSolved, CoopBroadcaster broadcaster) {
         this.puzzleService = puzzleService;
         this.puzzle = puzzle;
         this.teamId = teamId;
         this.username = username;
         this.onSolved = onSolved;
+        this.broadcaster = broadcaster;
         setPadding(false);
 
         add(new Paragraph("Γρίφος συνεργασίας: κάθε μέλος δίνει ένα κομμάτι. Χρειάζονται "
@@ -77,7 +88,25 @@ public class CoopPuzzlePanel extends VerticalLayout {
         refresh();
     }
 
-    /** Ξαναδιαβάζει ποιοι έχουν δώσει κομμάτι. Καλείται στην αρχή, μετά από κάθε κομμάτι και με το «Ανανέωση». */
+    @Override
+    protected void onAttach(AttachEvent attachEvent) {
+        super.onAttach(attachEvent);
+        if (broadcaster != null) {
+            UI ui = attachEvent.getUI();
+            unregister = broadcaster.register(teamId, puzzle.id(), () -> ui.access(this::refresh));
+        }
+    }
+
+    @Override
+    protected void onDetach(DetachEvent detachEvent) {
+        if (unregister != null) {
+            unregister.run();
+            unregister = null;
+        }
+        super.onDetach(detachEvent);
+    }
+
+    /** Ξαναδιαβάζει ποιοι έχουν δώσει κομμάτι. Καλείται στην αρχή, μετά από κάθε κομμάτι, με το «Ανανέωση» ή από Server Push. */
     final void refresh() {
         List<String> contributors = puzzleService.contributors(teamId, puzzle.id());
         int given = Math.min(contributors.size(), requiredPieces());
@@ -96,6 +125,9 @@ public class CoopPuzzlePanel extends VerticalLayout {
         try {
             ContributionResult result = puzzleService.contribute(teamId, username, puzzle.id(), piece);
             message.setText(messageFor(result));
+            if (result == ContributionResult.ACCEPTED && broadcaster != null) {
+                broadcaster.broadcast(teamId, puzzle.id());
+            }
         } catch (StageLockedException ex) {
             message.setText(LOCKED_TEXT);
         } catch (AccessDeniedException ex) {
@@ -114,6 +146,9 @@ public class CoopPuzzlePanel extends VerticalLayout {
                     message.setText(SOLVED_TEXT);
                     lock();
                     onSolved.run();
+                    if (broadcaster != null) {
+                        broadcaster.broadcast(teamId, puzzle.id());
+                    }
                 }
                 case WAITING_FOR_TEAM -> message.setText(WAITING_TEXT);
                 case UNSOLVED -> message.setText(WRONG_TEXT);
