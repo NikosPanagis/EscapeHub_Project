@@ -9,7 +9,7 @@ jobs:
   docker-image:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
       packages: write
     steps:
       - uses: actions/checkout@v4
@@ -28,14 +28,38 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ghcr.io/${{ github.repository }}
-          tags: type=ref,event=tag
+          tags: |
+            type=ref,event=tag
+            type=raw,value=latest,enable=${{ !contains(github.ref_name, '-rc') }}
 
       - name: Build και push
         uses: docker/build-push-action@v6
         with:
-          build-args: |
-            GIT_COMMIT=${{ github.sha }}
           context: .
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            GIT_COMMIT=${{ github.sha }}
+
+      - name: Smoke test
+        env:
+          ESCAPEHUB_VERSION: ${{ github.ref_name }}
+        run: |
+          docker compose -f compose.release.yaml up -d
+          for i in $(seq 1 36); do
+            if curl -fs http://localhost:8080/actuator/info; then
+              docker compose -f compose.release.yaml down -v
+              exit 0
+            fi
+            sleep 5
+          done
+          docker compose -f compose.release.yaml logs app
+          docker compose -f compose.release.yaml down -v
+          exit 1
+
+      - name: Το compose.release.yaml στο release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ github.ref_name }}" compose.release.yaml --clobber || echo "Δεν υπάρχει release για αυτό το tag"
