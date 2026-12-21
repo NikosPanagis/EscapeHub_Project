@@ -53,12 +53,13 @@ class CoopPuzzleIntegrationTest {
     @Autowired EvidenceService evidenceService;
     @Autowired CoopContributionRepository contributionRepository;
 
+
     @BeforeEach
     void testMission() {
         PuzzleDefinition coop = new PuzzleDefinition(COOP_ID, "coop", "Ποια λέξη βγαίνει;", "NIGHT",
-                "it-word-night", null, 2, List.of("message", "key"), null);
+                "it-word-night", null, 2, List.of("message", "key"), null, null);
         PuzzleDefinition lockedCoop = new PuzzleDefinition(LOCKED_COOP_ID, "coop", "Κλειδωμένος", "NIGHT",
-                "it-locked", null, 2, List.of("message", "key"), null);
+                "it-locked", null, 2, List.of("message", "key"), null, null);
 
         MissionDefinition mission = new MissionDefinition(MISSION_ID, "IT", "Αποστολή για το test", List.of(
                 new PathDefinition("it-open", "Ανοιχτή", List.of(coop)),

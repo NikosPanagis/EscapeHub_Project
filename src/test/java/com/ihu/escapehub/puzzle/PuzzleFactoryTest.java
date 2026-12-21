@@ -41,7 +41,7 @@ class PuzzleFactoryTest {
     @Test
     void coopTypeCreatesCoopPuzzleWithPiecesAndMinPlayers() {
         PuzzleDefinition definition = new PuzzleDefinition("C1", "coop", "Ερώτηση;", "NIGHT", "word-c-night",
-                null, 2, List.of("message", "key"), null);
+                null, 2, List.of("message", "key"), null, null);
 
         Puzzle puzzle = factory.create(definition);
 
@@ -61,7 +61,7 @@ class PuzzleFactoryTest {
     @Test
     void sequenceTypeCreatesSequencePuzzleWithSteps() {
         PuzzleDefinition definition = new PuzzleDefinition("B1", "sequence", "Ερώτηση;", "2,1", "word-b-raven",
-                List.of("πρώτο", "δεύτερο"), null, null, null);
+                List.of("πρώτο", "δεύτερο"), null, null, null, null);
 
         Puzzle puzzle = factory.create(definition);
 

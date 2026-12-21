@@ -16,13 +16,15 @@ public class PuzzleFactory {
         return switch (definition.type().trim().toLowerCase(Locale.ROOT)) {
             case "text" -> new TextAnswerPuzzle(
                     definition.id(),
-                    definition.correctAnswer()
+                    definition.correctAnswer(),
+                    definition.safeAcceptedAnswers()
             );
             case "data" -> new DataPuzzle(
                     definition.id(),
                     definition.question(),
                     definition.correctAnswer(),
-                    null
+                    null,
+                    definition.safeAcceptedAnswers()
             );
             case "sequence" -> new SequencePuzzle(
                     definition.id(),

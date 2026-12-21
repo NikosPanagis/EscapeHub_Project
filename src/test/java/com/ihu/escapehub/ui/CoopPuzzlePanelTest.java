@@ -28,7 +28,7 @@ class CoopPuzzlePanelTest {
     private static final Long TEAM_ID = 1L;
     private static final String MESSAGE_PIECE = "QLJKW";
     private static final PuzzleDefinition C1 = new PuzzleDefinition("C1", "coop", "Ποια λέξη βγαίνει;", "NIGHT",
-            "word-c-night", null, 2, List.of(MESSAGE_PIECE, "κάθε γράμμα μετακινήθηκε 3 θέσεις μπροστά"), null);
+            "word-c-night", null, 2, List.of(MESSAGE_PIECE, "κάθε γράμμα μετακινήθηκε 3 θέσεις μπροστά"), null,null);
 
     @Mock PuzzleService puzzleService;
 
