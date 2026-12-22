@@ -8,19 +8,16 @@ import com.ihu.escapehub.unlock.UnlockedStageRepository;
 import com.ihu.escapehub.user.User;
 import com.ihu.escapehub.user.UserService;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
-import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -62,11 +59,9 @@ class UnlockBypassTest {
     }
 
     @Test
-    void unlockStageWithoutLoginRedirectsToLoginAndKeepsStageLocked() throws Exception {
-        mockMvc.perform(post("/api/teams/{teamId}/missions/whitby-manuscript/stages/path-final/unlock", teamA.getId())
-                        .accept(MediaType.TEXT_HTML)
-                        .with(csrf()))
-                .andExpect(status().isFound());
+    void unlockStageWithoutLoginReturns401AndKeepsStageLocked() throws Exception {
+        mockMvc.perform(post("/api/teams/{teamId}/missions/whitby-manuscript/stages/path-final/unlock", teamA.getId()))
+                .andExpect(status().isUnauthorized());
 
         assertFalse(unlockService.isUnlocked(teamA.getId(), "whitby-manuscript", "path-final"));
         assertFalse(unlockedStageRepository.existsByTeamIdAndMissionIdAndStageId(
@@ -74,11 +69,9 @@ class UnlockBypassTest {
     }
 
     @Test
-    @Disabled("Blocked by Vaadin CSRF in MockMvc until dedicated /api/** SecurityFilterChain PR")
     void unlockFinalStageWithoutEvidenceReturns409AndKeepsStageLocked() throws Exception {
         mockMvc.perform(post("/api/teams/{teamId}/missions/whitby-manuscript/stages/path-final/unlock", teamA.getId())
-                        .with(user("alice_bypass").roles("USER"))
-                        .with(csrf()))
+                        .with(user("alice_bypass").roles("USER")))
                 .andExpect(status().isConflict());
 
         assertFalse(unlockService.isUnlocked(teamA.getId(), "whitby-manuscript", "path-final"));
@@ -87,11 +80,9 @@ class UnlockBypassTest {
     }
 
     @Test
-    @Disabled("Blocked by Vaadin CSRF in MockMvc until dedicated /api/** SecurityFilterChain PR")
     void unlockStageForAnotherTeamReturns403AndKeepsStageLocked() throws Exception {
         mockMvc.perform(post("/api/teams/{teamId}/missions/whitby-manuscript/stages/path-final/unlock", teamB.getId())
-                        .with(user("alice_bypass").roles("USER"))
-                        .with(csrf()))
+                        .with(user("alice_bypass").roles("USER")))
                 .andExpect(status().isForbidden());
 
         assertFalse(unlockService.isUnlocked(teamB.getId(), "whitby-manuscript", "path-final"));
@@ -100,7 +91,6 @@ class UnlockBypassTest {
     }
 
     @Test
-    @Disabled("Blocked by Vaadin CSRF in MockMvc until dedicated /api/** SecurityFilterChain PR")
     void unlockFinalStageWithAllRequiredEvidenceReturns200() throws Exception {
         evidenceService.addEvidence(teamA.getId(), "year-1897-stoker", "1897 & Stoker", "alice_bypass");
         evidenceService.addEvidence(teamA.getId(), "city-dublin", "Dublin", "alice_bypass");
@@ -108,8 +98,7 @@ class UnlockBypassTest {
         evidenceService.addEvidence(teamA.getId(), "word-c-night", "NIGHT", "alice_bypass");
 
         mockMvc.perform(post("/api/teams/{teamId}/missions/whitby-manuscript/stages/path-final/unlock", teamA.getId())
-                        .with(user("alice_bypass").roles("USER"))
-                        .with(csrf()))
+                        .with(user("alice_bypass").roles("USER")))
                 .andExpect(status().isOk());
 
         assertTrue(unlockedStageRepository.existsByTeamIdAndMissionIdAndStageId(
