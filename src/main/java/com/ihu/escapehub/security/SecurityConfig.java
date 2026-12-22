@@ -21,6 +21,7 @@ public class SecurityConfig {
     SecurityFilterChain apiSecurityFilterChain(HttpSecurity http) throws Exception {
         http
                 .securityMatcher("/api/**")
+                // Το CSRF είναι απενεργοποιημένο για το API· η προστασία από cross-site POST καλύπτεται από SameSite=Lax στο session cookie.
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
                         .anyRequest().authenticated())
