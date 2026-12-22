@@ -41,7 +41,7 @@ class PuzzleFactoryTest {
     @Test
     void coopTypeCreatesCoopPuzzleWithPiecesAndMinPlayers() {
         PuzzleDefinition definition = new PuzzleDefinition("C1", "coop", "Ερώτηση;", "NIGHT", "word-c-night",
-                null, 2, List.of("message", "key"), null);
+                null, 2, List.of("message", "key"), null, null);
 
         Puzzle puzzle = factory.create(definition);
 
@@ -61,7 +61,7 @@ class PuzzleFactoryTest {
     @Test
     void sequenceTypeCreatesSequencePuzzleWithSteps() {
         PuzzleDefinition definition = new PuzzleDefinition("B1", "sequence", "Ερώτηση;", "2,1", "word-b-raven",
-                List.of("πρώτο", "δεύτερο"), null, null, null);
+                List.of("πρώτο", "δεύτερο"), null, null, null, null);
 
         Puzzle puzzle = factory.create(definition);
 
@@ -76,5 +76,28 @@ class PuzzleFactoryTest {
         PuzzleDefinition definition = new PuzzleDefinition("B1", "sequence", "Ερώτηση;", "1,2", "word-b-raven");
 
         assertThrows(IllegalArgumentException.class, () -> factory.create(definition));
+    }
+    @Test
+    void dataPuzzleAcceptsAlternativeAnswers() {
+        PuzzleDefinition definition = new PuzzleDefinition("A2", "data", "Ερώτηση;", "Dublin", "city-dublin",
+                null, null, null, null, List.of("Δουβλίνο"));
+
+        Puzzle puzzle = factory.create(definition);
+
+        assertTrue(puzzle.isCorrect("Dublin"));
+        assertTrue(puzzle.isCorrect("ΔΟΥΒΛΙΝΟ"));
+        assertFalse(puzzle.isCorrect("Λονδίνο"));
+    }
+
+    @Test
+    void textPuzzleAcceptsAlternativeAnswers() {
+        PuzzleDefinition definition = new PuzzleDefinition("F1", "text", "Ερώτηση;", "1897-DUBLIN-RAVEN-NIGHT",
+                "vault-opened", null, null, null, null, List.of("1897-ΔΟΥΒΛΙΝΟ-RAVEN-NIGHT"));
+
+        Puzzle puzzle = factory.create(definition);
+
+        assertTrue(puzzle.isCorrect("1897-dublin-raven-night"));
+        assertTrue(puzzle.isCorrect("1897-Δουβλίνο-Raven-Night"));
+        assertFalse(puzzle.isCorrect("1897-LONDON-RAVEN-NIGHT"));
     }
 }

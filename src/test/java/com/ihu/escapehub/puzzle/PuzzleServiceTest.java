@@ -198,9 +198,8 @@ class PuzzleServiceTest {
 
     private PuzzleDefinition coopDefinition() {
         return new PuzzleDefinition("c1", "coop", "Ποια λέξη βγαίνει;", "NIGHT", "word-c-night",
-                null, 2, List.of("message", "key"), null);
+                null, 2, List.of("message", "key"), null, null);
     }
-
     @Test
     void coopCorrectAnswerIsRejectedUntilTeamIsReady() {
         stubPuzzleInLoader(coopDefinition());

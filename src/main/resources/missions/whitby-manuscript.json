@@ -9,8 +9,9 @@
       "puzzles": [
         {
           "id": "A1", "type": "data",
-          "question": "Στη ράχη του βιβλίου γράφει μόνο τον τίτλο «Dracula». Βρες στο Open Library το αρχικό μυθιστόρημα του 19ου αιώνα και πες το έτος πρώτης έκδοσης και τον συγγραφέα.",
+          "question": "Στη ράχη του βιβλίου γράφει μόνο τον τίτλο «Dracula». Βρες στο Open Library το αρχικό μυθιστόρημα του 19ου αιώνα και πες το έτος πρώτης έκδοσης και τον συγγραφέα. Γράψε το έτος και το επώνυμο.",
           "correctAnswer": "1897 & Stoker",
+          "acceptedAnswers": ["Stoker 1897", "1897 Bram Stoker", "Bram Stoker 1897", "1897 και Stoker", "Stoker και 1897", "1897 και Bram Stoker", "Bram Stoker και 1897"],
           "evidenceKey": "year-1897-stoker"
         },
         {
@@ -18,6 +19,7 @@
           "requires": ["year-1897-stoker"],
           "question": "Με το όνομα του συγγραφέα που βρήκες στο A1, βρες στο Wikidata πού γεννήθηκε. Σε ποια πόλη ανήκει αυτή η περιοχή;",
           "correctAnswer": "Dublin",
+          "acceptedAnswers": ["Δουβλίνο"],
           "evidenceKey": "city-dublin"
         }
       ]
@@ -61,6 +63,7 @@
           "type": "text",
           "question": "Έχεις βρει τέσσερα κομμάτια: τη χρονιά, την πόλη, τη λέξη από το ημερολόγιο και τη λέξη από το τηλεγράφημα. Γράψε τον κωδικό του χρηματοκιβωτίου με αυτή τη σειρά, με παύλες ανάμεσα.",
           "correctAnswer": "1897-DUBLIN-RAVEN-NIGHT",
+          "acceptedAnswers": ["1897-ΔΟΥΒΛΙΝΟ-RAVEN-NIGHT"],
           "evidenceKey": "vault-opened"
         }
       ]
