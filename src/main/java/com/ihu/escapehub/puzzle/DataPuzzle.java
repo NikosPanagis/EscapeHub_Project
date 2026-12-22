@@ -49,7 +49,6 @@ public class DataPuzzle implements Puzzle {
             return true;
         }
         return acceptedAnswers.stream()
-                .filter(alt -> alt != null)
                 .anyMatch(alt -> normalizedAnswer.equals(AnswerNormalizer.normalize(alt)));
     }
 
