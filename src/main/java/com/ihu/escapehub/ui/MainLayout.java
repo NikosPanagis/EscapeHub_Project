@@ -47,7 +47,8 @@ public class MainLayout extends AppLayout {
     }
 
     static String versionText(String version, String commit) {
-        String shortCommit = commit == null || commit.length() <= 7 ? commit : commit.substring(0, 7);
+        String safeCommit = commit == null || commit.isBlank() ? "unknown" : commit;
+        String shortCommit = safeCommit.length() <= 7 ? safeCommit : safeCommit.substring(0, 7);
         return "v" + version + " · " + shortCommit;
     }
 }

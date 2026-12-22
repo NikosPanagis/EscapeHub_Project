@@ -19,6 +19,6 @@ class MainLayoutTest {
 
     @Test
     void versionText_handlesNullCommit() {
-        assertEquals("v1.0.0 · null", MainLayout.versionText("1.0.0", null));
+        assertEquals("v1.0.0 · unknown", MainLayout.versionText("1.0.0", null));
     }
 }
