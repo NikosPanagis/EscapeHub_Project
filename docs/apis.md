@@ -1,198 +1,222 @@
-//1.Wikidata API
-**Τι δίνει: Μας δίνει δομημένες πληροφορίες για πρόσωπα,γεγονότα και έργα ταυτοποιημένα με μοναδικό κωδικό οντότητας (Q-ID)
-**Παράδειγμα αιτήματος: https://www.wikidata.org/w/api.php?action=wbsearchentities&search=Mary%20Shelley&language=en&format=json
-**Παράδειγμα απάντησης σε JSON:
+# Εξωτερικές πηγές δεδομένων
+
+Το EscapeHub χρησιμοποιεί δύο δημόσιες πηγές: το **Open Library** (βιβλία) και το **Wikidata** (πρόσωπα). Ο παίκτης τις ψάχνει από την οθόνη **Αναζήτηση** για να λύσει τους γρίφους δεδομένων της διαδρομής «Το βιβλίο».
+
+Περιεχόμενα:
+
+1. [Wikidata API](#1-wikidata-api)
+2. [Open Library API](#2-open-library-api)
+3. [Ποια πηγή για ποιον γρίφο](#3-ποια-πηγή-για-ποιον-γρίφο)
+4. [Endpoints που καλούμε και τι κρατάμε](#4-endpoints-που-καλούμε-και-τι-κρατάμε)
+5. [Σφάλματα και timeouts](#5-σφάλματα-και-timeouts)
+6. [Snapshots](#6-snapshots)
+7. [Περιορισμοί αναπαραγωγιμότητας](#7-περιορισμοί-αναπαραγωγιμότητας)
+8. [Συσχέτιση πηγών](#8-συσχέτιση-πηγών)
+
+---
+
+## 1. Wikidata API
+
+**Τι δίνει:** δομημένες πληροφορίες για πρόσωπα, γεγονότα και έργα. Κάθε οντότητα έχει μοναδικό κωδικό (Q-ID) και ιδιότητες (P-IDs), π.χ. `P569` ημερομηνία γέννησης, `P19` τόπος γέννησης.
+
+**Παράδειγμα αιτήματος:**
+`https://www.wikidata.org/w/api.php?action=wbsearchentities&search=Mary%20Shelley&language=en&format=json`
+
+**Παράδειγμα απάντησης (συντομευμένο):**
+
 ```json
 {
-"searchinfo": {
-"search": "Mary Shelley"
-},
-"search": [
-  {
-    "id": "Q47152",
-    "title": "Q47152",
-    "pageid": 49273,
-    "concepturi": "https://www.wikidata.org/entity/Q47152",
-    "repository": "wikidata",
-    "url": "//www.wikidata.org/wiki/Q47152",
-    "display": {
-      "label": {
-        "value": "Mary Shelley",
-        "language": "en"
-      },
-      "description": {
-        "value": "English writer (1797–1851)",
-        "language": "en"
-      }
-    },
-    "label": "Mary Shelley",
-    "description": "English writer (1797–1851)",
-    "match": {
-      "type": "label",
-      "language": "en",
-      "text": "Mary Shelley"
-    }
-  }
-]  
-}
- ```
-}
-**Όρια και κανόνες:Σύμφωνα με την πολιτική User-Agent και το API etiquette της Wikimedia είναι υποχρεωτικό κάθε αίτημα να περιλαμβάνει περιγραφικό User-Agent αλλιώς ο server θα βγάλει σφάλμα. Δεν επιτρέπονται οι μαζικές παράλληλες κλήσεις.
-**Τι μπορεί να πάει στραβά:Απόρριψη αιτήματος αν λείπει το σωστό User-Agent η και προσωρινός αποκλεισμός απο πολλά συνεχομένα αιτήματα.
-
-
-//2.Open Library API
-**Τι δίνει:Στην ουσία μας δίνει πληροφορίες για βιβλία μέσω αναζήτησης,έργων και συγγραφέων.Επιστρέφει πεδία όπως τίτλος('title'),όνομα συγγραφέα('author_name'),έτος πρώτης έκδοσης('first_publish_year') και μοναδικό κωδικό έργου ('key').
-**Παράδειγμα αιτήματος:`https://openlibrary.org/search.json?q=the+lord+of+the+rings.
-**Παράδειγμα απάντησης σε JSON:
-```json
-{
-  "numFound": 1106,
-  "start": 0,
-  "numFoundExact": true,
-  "num_found": 1106,
-  "documentation_url": "https://openlibrary.org/dev/docs/api/search",
-  "q": "the lord of the rings",
-  "offset": null,
-  "docs": [
+  "searchinfo": { "search": "Mary Shelley" },
+  "search": [
     {
-      "author_key": [
-        "OL26320A"
-      ],
-      "author_name": [
-        "J.R.R. Tolkien"
-      ],
-      "cover_edition_key": "OL51694024M",
-      "cover_height": 731,
-      "cover_i": 14625765,
-      "cover_width": 394,
-      "ebook_access": "borrowable",
-      "edition_count": 253,
-      "first_publish_year": 1954,
-      "has_fulltext": true,
-      "ia": [
-        "lordofrings00tolk_5",
-        "yzklerinefendisi0000jrrt",
-        "hobbitguildpubli0000jrrt",
-        "lordofrings0000tolk_k7n1",
-        "lordofrings0000jrrt",
-        "lordofrings0000tolk_o3c6",
-        "lordofrings0000tolk_n6w1",
-        "osenordosaneis0000tolk",
-        "lordofrings0000tolk_d5h0",
-        "lordofrings00tolk_2",
-        "isbn_9780618343997",
-        "snj.lordofrings0000jrrt_y7c7",
-        "lordofringstrilo00jrrt",
-        "derherrderringed0000jrrt",
-        "lordofrings0000tolk_b2r2",
-        "lordofringsfello0000jrrt",
-        "isbn_9027456836",
-        "lordofringsbcaed0000jrrt",
-        "lordofrings0000tolk_y0v8",
-        "lordofrings00tolk_3",
-        "isbn_9780618640157",
-        "lordofrings00tolk_1",
-        "lordofringsonevo00jrrt",
-        "lordofrings00tolk_0"
-      ],
-      "ia_collection": [
-        "JaiGyan",
-        "ServantsOfKnowledge-Print",
-        "americana",
-        "bannedbooks",
-        "barryuniversity-ol",
-        "binghamton-ol",
-        "bostonpubliclibrary",
-        "bplhoughton",
-        "bpljordan-ol",
-        "cnusd-ol",
-        "cua-ol",
-        "delawarecountydistrictlibrary",
-        "inlibrary",
-        "internetarchivebooks",
-        "printdisabled",
-        "riceuniversity-ol",
-        "rochester-ol",
-        "the-claremont-colleges-ol",
-        "uiucdisabilityresources",
-        "unb-ol",
-        "uni-ol"
-      ],
-      "key": "/works/OL27448W",
-      "language": [
-        "fre",
-        "tur",
-        "bul",
-        "cat",
-        "spa",
-        "swe",
-        "ita",
-        "pol",
-        "jpn",
-        "cze",
-        "por",
-        "ger",
-        "glg",
-        "eng",
-        "rus",
-        "dut",
-        "slo",
-        "kor"
-      ],
-      "lending_edition_s": "OL51711484M",
-      "lending_identifier_s": "lordofrings00tolk_5",
-      "public_scan_b": false,
-      "series_key": [
-        "OL330052L"
-      ],
-      "series_name": [
-        "The Lord of the Rings"
-      ],
-      "series_position": [
-        "1-3"
-      ],
-      "title": "The Lord of the Rings"
+      "id": "Q47152",
+      "concepturi": "https://www.wikidata.org/entity/Q47152",
+      "label": "Mary Shelley",
+      "description": "English writer (1797–1851)",
+      "match": { "type": "label", "language": "en", "text": "Mary Shelley" }
     }
   ]
 }
 ```
-**Όρια και κανόνες:Δεν απαιτείται API key.Σύμφωνα με την τεκμηρίωση του Open Library συνίσταται η αποστολή περιγραφικού User-Agent header ώστε να επιτρέπονται περισσότερα αιτήματα και να αποφεύγεται το rate limit.
-**Τι μπορεί να πάει στραβά:Παρατήρησα ότι ο server καποίες φορές έχει αργή ανταπόκριση η ακομή και να μην έρθει το πεδίο first_publish_year σε κάποιες εγγραφές.
 
+**Όρια και κανόνες:** η πολιτική User-Agent της Wikimedia ζητά κάθε αίτημα να έχει περιγραφικό User-Agent με τρόπο επικοινωνίας, αλλιώς το αίτημα μπορεί να απορριφθεί. Δεν επιτρέπονται μαζικές παράλληλες κλήσεις.
 
-//3.Ποιό API για ποιον γρίφο
-**Γρίφος 1:Ποιό είναι το έτος γέννησης η το Q-ID της Mary Shelley;**Το παίρνουμε από το πέδιο του wikidata api Q47152(γέννηση:1797).
-**Γρίφος 2:Ποιό έτος ιδρύθηκε το The lord of the ring;**Το παίρνουμε από το πεδίο του Open Lbrary API first_publish_year(1954).
-**Γρίφος 3:Ποιός είναι ο κωδικός έκδοσης του βιβλίου;**Το παίρνουμε από το πεδίο του Open Library API cover_edition_key(OL51694024M).
+**Τι μπορεί να πάει στραβά:** απόρριψη αιτήματος χωρίς σωστό User-Agent, απάντηση `429` ή προσωρινός αποκλεισμός μετά από πολλά συνεχόμενα αιτήματα.
 
+## 2. Open Library API
 
-//4.Υλοποίηση: client του Open Library (Sprint 2)
-**Πού βρίσκεται:** πακέτο `com.ihu.escapehub.source`. Η κλάση `OpenLibrarySource` υλοποιεί το interface `BookSource` (μέρος του κοινού `DataSource`).
-**Αίτημα:** `GET https://openlibrary.org/search.json?q=<αναζήτηση>&fields=title,author_name,first_publish_year&limit=10`. Με το `fields` ζητάμε μόνο τα 3 πεδία που χρειαζόμαστε, όπως συστήνει το Open Library (μικρότερη και γρηγορότερη απάντηση).
-**Μετασχηματισμός (`OpenLibraryMapper`):** από κάθε αποτέλεσμα κρατάμε τίτλο, πρώτο συγγραφέα και `first_publish_year` σε ένα `BookInfo`. Αποτελέσματα χωρίς τίτλο ή χωρίς χρονιά αγνοούνται. Αν λείπει συγγραφέας, μπαίνει `Unknown author`.
-**User-Agent:** κάθε αίτημα στέλνει `EscapeHub/0.3 (+https://github.com/NikosPanagis/EscapeHub_Project)`. Η τιμή ρυθμίζεται στο `escapehub.openlibrary.user-agent`. Αν η ομάδα αποκτήσει κοινό email επικοινωνίας, το προσθέτουμε εκεί (όχι προσωπικό email).
-**Όριο συχνότητας:** τουλάχιστον 1 δευτερόλεπτο ανάμεσα σε δύο κλήσεις (`escapehub.openlibrary.min-interval=1s`), με την κλάση `MinIntervalRateLimiter`. Το Open Library επιτρέπει 1 αίτημα/δευτερόλεπτο χωρίς ταυτοποίηση και 3 αιτήματα/δευτερόλεπτο με ταυτότητα (User-Agent) και email. Επειδή δεν στέλνουμε email, διαλέξαμε το αυστηρότερο όριο. Το όριο ισχύει για όλη την εφαρμογή (όχι ανά παίκτη), οπότε δύο ταυτόχρονες αναζητήσεις εκτελούνται η μία μετά την άλλη.
-**Χρονικά όρια (timeouts):** 3 δευτερόλεπτα για τη σύνδεση και 5 για την απάντηση (`escapehub.openlibrary.connect-timeout`, `escapehub.openlibrary.read-timeout`).
-**Σφάλματα:** λήξη χρονικού ορίου, πρόβλημα δικτύου, απάντηση 4xx/5xx (π.χ. 429, 503) ή μη έγκυρο JSON γίνονται `SourceUnavailableException`, ώστε η οθόνη να δείχνει φιλικό μήνυμα. Η αρχική αιτία κρατιέται στην εξαίρεση.
-**Αυτόματοι έλεγχοι:** κανένας έλεγχος δεν καλεί το πραγματικό openlibrary.org. Ο μετασχηματισμός ελέγχεται με αποθηκευμένη απάντηση (`src/test/resources/openlibrary/search-dracula.json`) και ο client με `MockRestServiceServer`.
+**Τι δίνει:** πληροφορίες για βιβλία, έργα και συγγραφείς. Η αναζήτηση επιστρέφει πεδία όπως τίτλο (`title`), συγγραφείς (`author_name`), έτος πρώτης έκδοσης (`first_publish_year`) και κωδικό έργου (`key`).
 
-//5. Wikidata στην εφαρμογή: timeouts και σφάλματα
-Κλάση: source/WikidataSource (υλοποιεί το PersonSource).
-Τι κάνει μια αναζήτηση findPerson("Bram Stoker"): έως 3 κλήσεις στο /w/api.php:
+**Παράδειγμα αιτήματος:**
+`https://openlibrary.org/search.json?q=the+lord+of+the+rings`
 
-1. action=wbsearchentities: βρίσκει έως 5 οντότητες (Q-id, όνομα, περιγραφή).
-2. action=wbgetentities&props=claims: για όλες μαζί, παίρνει ημερομηνία γέννησης (P569) και τόπο γέννησης (P19).
-3. action=wbgetentities&props=labels: παίρνει το αγγλικό όνομα των τόπων γέννησης. Από όλη την απάντηση κρατάμε μόνο: Q-id, όνομα, περιγραφή, έτος γέννησης, τόπο γέννησης (PersonInfo).
-   Timeout: κάθε κλήση έχει όριο σύνδεσης και απάντησης escapehub.source.timeout-ms (5000 ms), στο application.properties.
-   User-Agent: escapehub.source.user-agent, με σύνδεσμο επικοινωνίας, όπως ζητά η πολιτική της Wikimedia.
-   Σφάλματα: timeout, σφάλμα δικτύου, απάντηση 4xx/5xx (π.χ. 429 για πολλά αιτήματα) ή απάντηση που δεν διαβάζεται γίνονται SourceUnavailableException. Οι οθόνες την πιάνουν και δείχνουν φιλικό μήνυμα αντί για σελίδα σφάλματος.
-   Tests: WikidataSourceTest, χωρίς internet: mock server για κανονική απάντηση, 500, 429 και διακοπή δικτύου, και τοπικός server που αργεί για τον έλεγχο του timeout.
+**Παράδειγμα απάντησης (συντομευμένο, η πραγματική έχει δεκάδες πεδία ανά αποτέλεσμα):**
 
-## Συσχέτιση πηγών
+```json
+{
+  "numFound": 1106,
+  "start": 0,
+  "q": "the lord of the rings",
+  "docs": [
+    {
+      "key": "/works/OL27448W",
+      "title": "The Lord of the Rings",
+      "author_name": ["J.R.R. Tolkien"],
+      "first_publish_year": 1954,
+      "edition_count": 253,
+      "cover_edition_key": "OL51694024M"
+    }
+  ]
+}
+```
 
-Η αποστολή συνδυάζει πληροφορίες από δύο εξωτερικές πηγές (Open Library και Wikidata) στην αλυσίδα γρίφων **A1 → A2**:
+**Όρια και κανόνες:** δεν απαιτείται API key. Το Open Library επιτρέπει 1 αίτημα/δευτερόλεπτο χωρίς ταυτοποίηση και 3 αιτήματα/δευτερόλεπτο με περιγραφικό User-Agent και email επικοινωνίας.
 
-1. **Βήμα 1 — Open Library (Γρίφος A1):** Ο παίκτης αναζητά το έργο *Dracula* στο Open Library και εντοπίζει τον συγγραφέα (**Bram Stoker**) και το έτος πρώτης έκδοσης (**1897**).
-2. **Βήμα 2 — Wikidata & Συσχέτιση από τον παίκτη (Γρίφος A2):** Το εύρημα της πρώτης αναζήτησης (`Bram Stoker`) χρησιμοποιείται ως είσοδος στο Wikidata. Από την εγγραφή του συγγραφέα (`Q36184`) η εφαρμογή επιστρέφει μέσω της ιδιότητας `P19` (*place of birth*) τον τόπο γέννησης (**Clontarf**, `Q2328356`). Στη συνέχεια, ο παίκτης εντοπίζει τη διοικητική υπαγωγή της περιοχής μέσω της ιδιότητας `P131` (*located in the administrative territorial entity*), καταλήγοντας στην πόλη **Dublin** (`Q1761`), η οποία αποτελεί τη σωστή απάντηση του γρίφου A2.
-3. **Αναπαραγωγιμότητα με Snapshots & Test:** Όλες οι απαντήσεις αποθηκεύονται τοπικά στον φάκελο `src/main/resources/snapshots/` (`openlibrary-dracula-stoker.json`, `wikidata-search-bram-stoker.json`, `wikidata-entities-bram-stoker.json`, `wikidata-places-bram-stoker.json`, `wikidata-clontarf.json`), ενώ το `SourceCorrelationTest` επαληθεύει ολόκληρη την αλυσίδα (συμπεριλαμβανομένου του `P131 = Q1761` στο `wikidata-clontarf.json`) χωρίς ζωντανές κλήσεις δικτύου.
+**Τι μπορεί να πάει στραβά:** ο server απαντά κάποιες φορές αργά. Σε ορισμένες εγγραφές λείπει το `first_publish_year`.
+
+## 3. Ποια πηγή για ποιον γρίφο
+
+Η αποστολή «Το Χαμένο Χειρόγραφο του Whitby» (`src/main/resources/missions/whitby-manuscript.json`) χρησιμοποιεί εξωτερικές πηγές μόνο στη διαδρομή «Το βιβλίο». Οι υπόλοιποι γρίφοι είναι εσωτερικοί.
+
+| Γρίφος | Τύπος | Πηγή | Τι ψάχνει ο παίκτης |
+|---|---|---|---|
+| A1 | `data` | Open Library | Συγγραφέα και `first_publish_year` του αρχικού μυθιστορήματος |
+| A2 | `data` | Wikidata | Με τον συγγραφέα του A1: τόπο γέννησης (`P19`) και την πόλη στην οποία ανήκει (`P131`) |
+| B1 | `sequence` | — | Εσωτερικός γρίφος (σειρά σελίδων) |
+| C1 | `coop` | — | Εσωτερικός γρίφος (δύο μέλη δίνουν από ένα κομμάτι) |
+| F1 | `text` | — | Συνδυασμός των στοιχείων των διαδρομών |
+
+Οι σωστές απαντήσεις και η λογική κάθε γρίφου είναι στο [`apostoli.md`](apostoli.md).
+
+## 4. Endpoints που καλούμε και τι κρατάμε
+
+Ο κώδικας είναι στο πακέτο `com.ihu.escapehub.source`. Οι δύο clients υλοποιούν τα interfaces `BookSource` και `PersonSource` (μαζί: `DataSource`), οπότε η υπόλοιπη εφαρμογή δεν ξέρει από ποια πηγή έρχονται τα δεδομένα.
+
+### Open Library: `OpenLibrarySource`
+
+| | |
+|---|---|
+| Αίτημα | `GET https://openlibrary.org/search.json?q=<αναζήτηση>&fields=title,author_name,first_publish_year&limit=10` |
+| Γιατί `fields` | Ζητάμε μόνο τα 3 πεδία που χρειαζόμαστε, όπως συστήνει το Open Library: η απάντηση είναι μικρότερη και πιο γρήγορη |
+| Μετασχηματισμός | `OpenLibraryMapper` → `BookInfo(title, author, firstPublishYear)` |
+| Κανόνες μετασχηματισμού | Κρατάμε τον πρώτο συγγραφέα. Αποτελέσματα χωρίς τίτλο ή χρονιά αγνοούνται. Αν λείπει συγγραφέας, μπαίνει `Unknown author` |
+
+### Wikidata: `WikidataSource`
+
+Μια αναζήτηση `findPerson("Bram Stoker")` κάνει έως 3 κλήσεις στο `https://www.wikidata.org/w/api.php`, η μία μετά την άλλη:
+
+| # | Αίτημα | Τι παίρνουμε |
+|---|---|---|
+| 1 | `action=wbsearchentities&search=<όνομα>&language=en&type=item&limit=5` | Έως 5 οντότητες: Q-ID, όνομα, περιγραφή |
+| 2 | `action=wbgetentities&ids=<Q1\|Q2\|…>&props=claims&languages=en` | Για όλες μαζί: ημερομηνία γέννησης (`P569`) και τόπο γέννησης (`P19`) |
+| 3 | `action=wbgetentities&ids=<τόποι>&props=labels&languages=en` | Το αγγλικό όνομα των τόπων γέννησης (γίνεται μόνο αν βρέθηκε κάποιος τόπος) |
+
+Από όλη την απάντηση κρατάμε μόνο `PersonInfo(wikidataId, name, description, birthYear, birthPlace)`. Αν λείπει ο τόπος γέννησης, εμφανίζεται ως άγνωστος.
+
+### Ρυθμίσεις (`application.properties`)
+
+| Ρύθμιση | Τιμή | Τι ελέγχει |
+|---|---|---|
+| `escapehub.openlibrary.base-url` | `https://openlibrary.org` | Διεύθυνση του Open Library |
+| `escapehub.openlibrary.user-agent` | `EscapeHub/<έκδοση> (+<repo>)` | User-Agent των αιτημάτων στο Open Library |
+| `escapehub.openlibrary.connect-timeout` / `read-timeout` | `3s` / `5s` | Χρονικά όρια σύνδεσης / απάντησης |
+| `escapehub.openlibrary.min-interval` | `1s` | Ελάχιστη απόσταση ανάμεσα σε δύο κλήσεις |
+| `escapehub.openlibrary.max-results` | `10` | Πόσα αποτελέσματα ζητάμε |
+| `escapehub.source.wikidata.base-url` | `https://www.wikidata.org` | Διεύθυνση του Wikidata |
+| `escapehub.source.timeout-ms` | `5000` | Χρονικό όριο σύνδεσης **και** απάντησης για κάθε κλήση στο Wikidata |
+| `escapehub.source.user-agent` | `EscapeHub/<έκδοση> (IHU student project; <repo>)` | User-Agent των αιτημάτων στο Wikidata |
+
+Οι τιμές αλλάζουν χωρίς αλλαγή κώδικα. Το User-Agent περιέχει την έκδοση της εφαρμογής και σύνδεσμο προς το repo, για επικοινωνία. Προσωπικό email δεν μπαίνει. Αν η ομάδα αποκτήσει κοινό email, προστίθεται εκεί.
+
+## 5. Σφάλματα και timeouts
+
+**Χρονικά όρια.** Καμία εξωτερική κλήση δεν γίνεται χωρίς timeout:
+
+- Open Library: 3 δευτερόλεπτα για τη σύνδεση και 5 για την απάντηση.
+- Wikidata: 5 δευτερόλεπτα και για τα δύο, ανά κλήση. Μια αναζήτηση προσώπου κάνει έως 3 κλήσεις, οπότε στη χειρότερη περίπτωση μπορεί να κρατήσει περίπου 15 δευτερόλεπτα πριν εμφανιστεί μήνυμα.
+
+**Τι θεωρείται σφάλμα.** Και οι δύο clients μετατρέπουν σε `SourceUnavailableException`:
+
+- λήξη χρονικού ορίου ή πρόβλημα δικτύου,
+- απάντηση `4xx` ή `5xx` (π.χ. `429 Too Many Requests`, `503 Service Unavailable`),
+- απάντηση που δεν διαβάζεται ως JSON.
+
+Η εξαίρεση κρατά το όνομα της πηγής και την αρχική αιτία, για να φαίνεται στα logs τι ακριβώς έγινε. Κανένα σφάλμα δεν «καταπίνεται» σιωπηλά.
+
+**Τι βλέπει ο παίκτης.** Η οθόνη `SearchView` πιάνει την εξαίρεση και δείχνει ειδοποίηση με το μήνυμα:
+
+> Η πηγή Open Library δεν είναι διαθέσιμη αυτή τη στιγμή. Δοκίμασε ξανά σε λίγο.
+
+Η σελίδα δεν «σπάει», και ο παίκτης μπορεί να ξαναπροσπαθήσει. Τα υπόλοιπα κομμάτια του παιχνιδιού (άλλες διαδρομές, ημερολόγιο, απαντήσεις) συνεχίζουν να δουλεύουν, γιατί δεν εξαρτώνται από τις πηγές (βλ. [§7](#7-περιορισμοί-αναπαραγωγιμότητας)).
+
+**Πώς ελέγχεται.** Χωρίς internet:
+
+- `OpenLibrarySourceTest`: `MockRestServiceServer` για κανονική απάντηση, σφάλματα και User-Agent.
+- `WikidataSourceTest`: mock server για κανονική απάντηση, `500`, `429` και διακοπή δικτύου, και τοπικός server που αργεί, για τον έλεγχο του timeout.
+- `MinIntervalRateLimiterTest`: ότι δύο κλήσεις απέχουν τουλάχιστον όσο το όριο.
+
+## 6. Snapshots
+
+**Τι είναι.** Αποθηκευμένες, πραγματικές απαντήσεις των πηγών, όπως τις έδωσαν μια συγκεκριμένη μέρα. Χρησιμεύουν για δύο πράγματα:
+
+- σταθερές απαντήσεις, που δεν αλλάζουν όταν αλλάζει η πηγή,
+- tests που δεν χρειάζονται internet.
+
+**Πού είναι.** Στο `src/main/resources/snapshots/`. Το `README.md` του φακέλου γράφει για κάθε αρχείο τη διεύθυνση από την οποία τραβήχτηκε και την ημερομηνία.
+
+| Αρχείο | Πηγή / αίτημα | Τι περιέχει |
+|---|---|---|
+| `openlibrary-dracula-stoker.json` | Open Library, αναζήτηση Dracula του Stoker | Τα έργα που επιστρέφει η αναζήτηση, με συγγραφέα και `first_publish_year` |
+| `wikidata-search-bram-stoker.json` | Wikidata, `wbsearchentities` | Οι οντότητες που ταιριάζουν στο «Bram Stoker» |
+| `wikidata-entities-bram-stoker.json` | Wikidata, `wbgetentities&props=claims` | Ημερομηνία (`P569`) και τόπος γέννησης (`P19`) των οντοτήτων |
+| `wikidata-places-bram-stoker.json` | Wikidata, `wbgetentities&props=labels` | Τα ονόματα των τόπων γέννησης |
+| `wikidata-bram-stoker.json` | Wikidata, `wbgetentities` για το `Q36184` | Η εγγραφή του Bram Stoker |
+| `wikidata-clontarf.json` | Wikidata, `wbgetentities` για το `Q2328356` | Η εγγραφή του Clontarf, με τη διοικητική υπαγωγή του (`P131`) |
+
+Επιπλέον, το `src/test/resources/openlibrary/search-dracula.json` είναι μια αποθηκευμένη απάντηση που χρησιμοποιεί μόνο το test του μετασχηματισμού του Open Library.
+
+**Πώς χρησιμοποιούνται.** Η κλάση `SnapshotSource` υλοποιεί το ίδιο `DataSource` με τους πραγματικούς clients. Διαβάζει τα αρχεία και τα περνά από τον **ίδιο** μετασχηματισμό (`OpenLibraryMapper` και τις βοηθητικές μεθόδους του `WikidataSource`), οπότε τα αποτελέσματα έχουν ακριβώς τη μορφή που θα είχαν από τη ζωντανή πηγή. Αν ζητηθεί snapshot που δεν υπάρχει, δίνει καθαρό μήνυμα σφάλματος με το όνομα του αρχείου που λείπει.
+
+- `SnapshotSourceTest`: για γνωστή αναζήτηση επιστρέφεται το αναμενόμενο βιβλίο και πρόσωπο.
+- `SourceCorrelationTest`: ελέγχει όλη την αλυσίδα A1 → A2 πάνω στα snapshots (βλ. [§8](#8-συσχέτιση-πηγών)).
+
+**Πώς τα ανανεώνουμε.** Μόνο όταν το αποφασίσει η ομάδα, γιατί από αυτά εξαρτώνται οι σωστές απαντήσεις:
+
+1. Ανοίγουμε την ακριβή διεύθυνση από το `snapshots/README.md`, με περιγραφικό User-Agent και μία κλήση κάθε φορά.
+2. Αποθηκεύουμε την απάντηση πάνω από το παλιό αρχείο, με το ίδιο όνομα.
+3. Ενημερώνουμε την ημερομηνία στο `snapshots/README.md`.
+4. Τρέχουμε `./mvnw verify`. Αν αποτύχει το `SourceCorrelationTest`, η πηγή άλλαξε κάτι που αφορά τον γρίφο. Τότε ελέγχουμε αν πρέπει να αλλάξει η σωστή απάντηση στο JSON της αποστολής.
+5. Η αλλαγή μπαίνει με δικό της PR.
+
+**Γιατί snapshots και όχι μόνο ζωντανά δεδομένα.** Οι πηγές διορθώνονται και αλλάζουν συνεχώς. Αν η σωστή απάντηση ενός γρίφου εξαρτιόταν από τη ζωντανή απάντηση, ο ίδιος γρίφος θα μπορούσε να έχει άλλη λύση από μέρα σε μέρα, και τα tests θα αποτύγχαναν κάθε φορά που η πηγή αργεί ή πέφτει.
+
+## 7. Περιορισμοί αναπαραγωγιμότητας
+
+**Οι σωστές απαντήσεις δεν εξαρτώνται από τις πηγές.** Είναι γραμμένες στο JSON της αποστολής (`correctAnswer`, `acceptedAnswers`) και ελέγχθηκαν με βάση τα snapshots. Ο `PuzzleFactory` φτιάχνει τους γρίφους δεδομένων (`DataPuzzle`) **χωρίς** σύνδεση με πηγή, οπότε ο έλεγχος μιας απάντησης δεν κάνει ποτέ εξωτερική κλήση. Δύο ομάδες που παίζουν σε διαφορετικές μέρες έχουν την ίδια λύση.
+
+**Τα αποτελέσματα της Αναζήτησης μπορεί να διαφέρουν από τα snapshots.** Η οθόνη Αναζήτηση καλεί τις ζωντανές πηγές. Αν τρέξει ξανά αργότερα, μπορεί:
+
+- να αλλάξει η σειρά ή ο αριθμός των αποτελεσμάτων (π.χ. νέες εκδόσεις στο Open Library, νέες οντότητες στο Wikidata),
+- να διορθωθεί ή να προστεθεί κάποιο πεδίο (π.χ. ημερομηνία ή τόπος γέννησης),
+- να λείπει το `first_publish_year` σε κάποια έργα, οπότε αυτά δεν εμφανίζονται.
+
+Ο παίκτης θα βρίσκει συνήθως την ίδια πληροφορία, αλλά αυτό δεν είναι εγγυημένο. Αν μια πηγή αλλάξει κάτι που αφορά τον γρίφο, το βλέπουμε όταν ανανεώνουμε τα snapshots (§6, βήμα 4).
+
+**Όταν μια πηγή δεν απαντά.** Ο παίκτης βλέπει φιλικό μήνυμα και δεν μπορεί εκείνη τη στιγμή να ψάξει σε αυτή την πηγή. Αν ξέρει ήδη την απάντηση, μπορεί ακόμα να τη δώσει, αφού ο έλεγχος γίνεται με τα αποθηκευμένα δεδομένα.
+
+**Όριο συχνότητας:**
+
+- **Open Library:** τουλάχιστον 1 δευτερόλεπτο ανάμεσα σε δύο κλήσεις, με την κλάση `MinIntervalRateLimiter`. Επειδή δεν στέλνουμε email, διαλέξαμε το αυστηρότερο όριο (1 αίτημα/δευτερόλεπτο). Το όριο ισχύει για όλη την εφαρμογή, όχι ανά παίκτη, οπότε δύο ταυτόχρονες αναζητήσεις εκτελούνται η μία μετά την άλλη.
+- **Wikidata:** δεν έχει δικό του `MinIntervalRateLimiter`. Κάθε αναζήτηση γίνεται μόνο όταν ο παίκτης πατήσει το κουμπί, και οι έως 3 κλήσεις της γίνονται η μία μετά την άλλη, ποτέ παράλληλα. Για μια ομάδα λίγων παικτών αυτό μένει πολύ κάτω από τα όρια της Wikimedia. Σε μεγαλύτερη χρήση θα χρειαζόταν όριο και για το Wikidata.
+
+**User-Agent:** όλα τα αιτήματα στέλνουν περιγραφικό User-Agent με το όνομα και την έκδοση της εφαρμογής και σύνδεσμο προς το repo (§4).
+
+**Τα tests δεν εξαρτώνται από το internet:** κανένα test δεν καλεί το πραγματικό openlibrary.org ή wikidata.org. Χρησιμοποιούν snapshots, mock servers ή τοπικό server.
+
+## 8. Συσχέτιση πηγών
+
+Η αποστολή συνδυάζει πληροφορίες από δύο εξωτερικές πηγές στην αλυσίδα γρίφων **A1 → A2**:
+
+1. **Βήμα 1, Open Library (γρίφος A1):** ο παίκτης αναζητά το έργο *Dracula* στο Open Library και εντοπίζει τον συγγραφέα (**Bram Stoker**) και το έτος πρώτης έκδοσης (**1897**).
+2. **Βήμα 2, Wikidata (γρίφος A2):** το εύρημα του πρώτου βήματος (`Bram Stoker`) γίνεται είσοδος στο Wikidata. Από την εγγραφή του συγγραφέα (`Q36184`), η εφαρμογή δείχνει μέσω της ιδιότητας `P19` (*place of birth*) τον τόπο γέννησης (**Clontarf**, `Q2328356`). Ο παίκτης βρίσκει στη συνέχεια σε ποια πόλη ανήκει η περιοχή, μέσω της ιδιότητας `P131` (*located in the administrative territorial entity*). Καταλήγει στην πόλη **Dublin** (`Q1761`), που είναι η σωστή απάντηση του A2.
+3. **Αναπαραγωγιμότητα:** όλες οι απαντήσεις της αλυσίδας είναι αποθηκευμένες στα snapshots της §6. Το `SourceCorrelationTest` επαληθεύει ολόκληρη την αλυσίδα, μαζί με το `P131 = Q1761` στο `wikidata-clontarf.json`, χωρίς ζωντανές κλήσεις δικτύου.
