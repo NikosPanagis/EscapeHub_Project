@@ -181,7 +181,7 @@ class PuzzleServiceTest {
         when(unlockService.hasRequiredEvidence(1L, List.of("year-1897-stoker"))).thenReturn(false);
 
         PuzzleService serviceWithUnlock = new PuzzleService(
-                missionLoader, repository, evidenceUnlocker, new PuzzleFactory(), unlockService, null
+                missionLoader, repository, evidenceUnlocker, new PuzzleFactory(), unlockService, null, null
         );
 
         assertThrows(StageLockedException.class, () ->
@@ -193,7 +193,7 @@ class PuzzleServiceTest {
     // --- Cooperative puzzle (C1) ---
 
     private PuzzleService coopAwareService() {
-        return new PuzzleService(missionLoader, repository, evidenceUnlocker, new PuzzleFactory(), null, coopService);
+        return new PuzzleService(missionLoader, repository, evidenceUnlocker, new PuzzleFactory(), null, coopService, null);
     }
 
     private PuzzleDefinition coopDefinition() {
@@ -265,7 +265,7 @@ class PuzzleServiceTest {
         when(repository.existsByTeamIdAndPuzzleId(1L, "A2")).thenReturn(false);
 
         PuzzleService serviceWithUnlock = new PuzzleService(
-                missionLoader, repository, evidenceUnlocker, new PuzzleFactory(), unlockService, null
+                missionLoader, repository, evidenceUnlocker, new PuzzleFactory(), unlockService, null, null
         );
 
         PuzzleStatus status = serviceWithUnlock.submit(1L, "A2", "Dublin");
