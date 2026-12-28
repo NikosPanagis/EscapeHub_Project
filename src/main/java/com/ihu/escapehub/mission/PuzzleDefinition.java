@@ -11,11 +11,12 @@ public record PuzzleDefinition(
         List<String> steps,
         Integer minPlayers,
         List<String> pieces,
-        List<String> requires
+        List<String> requires,
+        List<String> acceptedAnswers
 ) {
 
     public PuzzleDefinition(String id, String type, String question, String correctAnswer, String evidenceKey) {
-        this(id, type, question, correctAnswer, evidenceKey, null, null, null, null);
+        this(id, type, question, correctAnswer, evidenceKey, null, null, null, null, null);
     }
 
     public List<String> safeSteps() {
@@ -28,5 +29,9 @@ public record PuzzleDefinition(
 
     public List<String> safeRequires() {
         return requires == null ? List.of() : requires;
+    }
+
+    public List<String> safeAcceptedAnswers() {
+        return acceptedAnswers == null ? List.of() : acceptedAnswers;
     }
 }

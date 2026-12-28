@@ -25,6 +25,7 @@ class PuzzleDefinitionTest {
         assertTrue(puzzle.safePieces().isEmpty());
         assertTrue(puzzle.safeRequires().isEmpty());
         assertNull(puzzle.minPlayers());
+        assertTrue(puzzle.safeAcceptedAnswers().isEmpty());
     }
 
     @Test
@@ -49,5 +50,14 @@ class PuzzleDefinitionTest {
         assertTrue(puzzle.safePieces().isEmpty());
         assertTrue(puzzle.safeRequires().isEmpty());
         assertNull(puzzle.minPlayers());
+    }
+    @Test
+    void acceptedAnswersAreReadFromJson() {
+        PuzzleDefinition puzzle = mapper.readValue("""
+             {"id": "A2", "type": "data", "question": "Ερώτηση;", "correctAnswer": "Dublin",
+              "evidenceKey": "city-dublin", "acceptedAnswers": ["Δουβλίνο"]}
+             """, PuzzleDefinition.class);
+
+        assertEquals(List.of("Δουβλίνο"), puzzle.safeAcceptedAnswers());
     }
 }
