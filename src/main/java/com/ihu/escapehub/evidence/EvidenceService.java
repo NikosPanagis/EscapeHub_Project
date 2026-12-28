@@ -1,5 +1,7 @@
 package com.ihu.escapehub.evidence;
 
+import com.ihu.escapehub.mission.EvidenceDefinition;
+import com.ihu.escapehub.mission.MissionLoader;
 import com.ihu.escapehub.puzzle.EvidenceUnlocker;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -10,9 +12,11 @@ import org.springframework.stereotype.Service;
 public class EvidenceService implements EvidenceUnlocker {
 
     private final EvidenceRepository evidenceRepository;
+    private final MissionLoader missionLoader;
 
-    public EvidenceService(EvidenceRepository evidenceRepository) {
+    public EvidenceService(EvidenceRepository evidenceRepository, MissionLoader missionLoader) {
         this.evidenceRepository = evidenceRepository;
+        this.missionLoader = missionLoader;
     }
 
     public boolean addEvidence(Long teamId, String evidenceKey, String description, String foundBy) {
@@ -40,7 +44,8 @@ public class EvidenceService implements EvidenceUnlocker {
 
     @Override
     public void unlock(Long teamId, String evidenceKey, String foundBy) {
-        addEvidence(teamId, evidenceKey, null, foundBy);
+        String text = missionLoader.findEvidence(evidenceKey).map(EvidenceDefinition::text).orElse(null);
+        addEvidence(teamId, evidenceKey, text, foundBy);
     }
 
     public List<EvidenceEntry> listForTeam(Long teamId) {
