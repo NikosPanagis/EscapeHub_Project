@@ -1,5 +1,6 @@
 package com.ihu.escapehub.ui;
 
+import com.ihu.escapehub.mission.EvidenceDefinition;
 import com.ihu.escapehub.mission.MissionDefinition;
 import com.ihu.escapehub.mission.MissionLoader;
 import com.ihu.escapehub.mission.PathDefinition;
@@ -93,8 +94,7 @@ public class MissionView extends VerticalLayout implements HasUrlParameter<Strin
         section.add(header);
 
         if (!unlocked) {
-            section.add(new Paragraph("Κλειδωμένη. Χρειάζονται τα στοιχεία: "
-                    + String.join(", ", path.safeRequires())));
+            section.add(new Paragraph(lockedText(path, missionLoader)));
         }
 
         List<PuzzleDefinition> puzzles = path.puzzles() == null ? List.of() : path.puzzles();
@@ -112,5 +112,12 @@ public class MissionView extends VerticalLayout implements HasUrlParameter<Strin
         HorizontalLayout row = new HorizontalLayout(label, play);
         row.setAlignItems(FlexComponent.Alignment.CENTER);
         return row;
+    }
+
+    static String lockedText(PathDefinition path, MissionLoader missionLoader) {
+        List<String> labels = path.safeRequires().stream()
+                .map(key -> missionLoader.findEvidence(key).map(EvidenceDefinition::label).orElse("ένα στοιχείο"))
+                .toList();
+        return "Κλειδωμένη. Χρειάζονται " + labels.size() + " στοιχεία: " + String.join(", ", labels);
     }
 }

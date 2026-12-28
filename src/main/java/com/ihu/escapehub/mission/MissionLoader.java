@@ -10,6 +10,7 @@ import java.io.InputStream;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 @Service
@@ -35,5 +36,15 @@ public class MissionLoader {
 
     public Optional<MissionDefinition> findById(String id) {
         return Optional.ofNullable(missions.get(id));
+    }
+
+    public Optional<EvidenceDefinition> findEvidence(String key) {
+        if (key == null) {
+            return Optional.empty();
+        }
+        return missions.values().stream()
+                .map(mission -> mission.safeEvidence().get(key))
+                .filter(Objects::nonNull)
+                .findFirst();
     }
 }

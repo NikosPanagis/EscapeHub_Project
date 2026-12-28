@@ -2,6 +2,8 @@ package com.ihu.escapehub.ui;
 
 import com.ihu.escapehub.evidence.EvidenceEntry;
 import com.ihu.escapehub.evidence.EvidenceService;
+import com.ihu.escapehub.mission.EvidenceDefinition;
+import com.ihu.escapehub.mission.MissionLoader;
 import com.ihu.escapehub.team.CurrentTeamService;
 import com.ihu.escapehub.team.Team;
 import com.vaadin.flow.component.grid.Grid;
@@ -22,7 +24,8 @@ public class EvidenceView extends VerticalLayout {
 
     private static final DateTimeFormatter FOUND_AT_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
-    public EvidenceView(EvidenceService evidenceService, CurrentTeamService currentTeamService) {
+    public EvidenceView(EvidenceService evidenceService, CurrentTeamService currentTeamService,
+                        MissionLoader missionLoader) {
         add(new H2("Ημερολόγιο στοιχείων"));
 
         Optional<Team> team = currentTeamService.currentTeam();
@@ -39,7 +42,9 @@ public class EvidenceView extends VerticalLayout {
         }
 
         Grid<EvidenceEntry> grid = new Grid<>(EvidenceEntry.class, false);
-        grid.addColumn(EvidenceEntry::getEvidenceKey).setHeader("Στοιχείο");
+        grid.addColumn(entry -> missionLoader.findEvidence(entry.getEvidenceKey())
+                .map(EvidenceDefinition::label)
+                .orElse(entry.getEvidenceKey())).setHeader("Στοιχείο");
         grid.addColumn(EvidenceEntry::getDescription).setHeader("Περιγραφή");
         grid.addColumn(EvidenceEntry::getFoundBy).setHeader("Ποιος");
         grid.addColumn(entry -> entry.getFoundAt().format(FOUND_AT_FORMAT)).setHeader("Πότε");
