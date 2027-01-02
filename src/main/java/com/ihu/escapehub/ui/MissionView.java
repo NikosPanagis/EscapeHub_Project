@@ -10,6 +10,8 @@ import com.ihu.escapehub.puzzle.PuzzleStatus;
 import com.ihu.escapehub.team.CurrentTeamService;
 import com.ihu.escapehub.team.Team;
 import com.ihu.escapehub.unlock.UnlockService;
+import com.ihu.escapehub.progress.MissionProgress;
+import com.ihu.escapehub.progress.ProgressService;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.H2;
@@ -21,6 +23,7 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.router.BeforeEvent;
 import com.vaadin.flow.router.HasUrlParameter;
 import com.vaadin.flow.router.OptionalParameter;
@@ -30,6 +33,7 @@ import jakarta.annotation.security.PermitAll;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.time.Duration;
 
 @PermitAll
 @Route(value = "mission", layout = MainLayout.class)
@@ -40,15 +44,18 @@ public class MissionView extends VerticalLayout implements HasUrlParameter<Strin
     private final UnlockService unlockService;
     private final PuzzleService puzzleService;
     private final CurrentTeamService currentTeamService;
+    private final ProgressService progressService;
 
     public MissionView(MissionLoader missionLoader,
                        UnlockService unlockService,
                        PuzzleService puzzleService,
-                       CurrentTeamService currentTeamService) {
+                       CurrentTeamService currentTeamService,
+                       ProgressService progressService) {
         this.missionLoader = missionLoader;
         this.unlockService = unlockService;
         this.puzzleService = puzzleService;
         this.currentTeamService = currentTeamService;
+        this.progressService = progressService;
     }
 
     @Override
@@ -69,6 +76,11 @@ public class MissionView extends VerticalLayout implements HasUrlParameter<Strin
             return;
         }
         add(new Paragraph("Ομάδα: " + team.get().getName()));
+        if (!progressService.hasStarted(team.get().getId(), mission.get().id())) {
+            add(new StartMissionNotice());
+            return;
+        }
+        progressService.getProgress(team.get().getId(), mission.get().id()).ifPresent(this::showProgress);
         showPaths(mission.get(), team.get().getId());
     }
 
@@ -82,6 +94,29 @@ public class MissionView extends VerticalLayout implements HasUrlParameter<Strin
         for (PathDefinition path : paths) {
             add(pathSection(path, openStages.contains(path.id()), teamId));
         }
+    }
+
+    private void showProgress(MissionProgress progress) {
+        if (progress.finishedAt() != null) {
+            Duration time = Duration.between(progress.startedAt(), progress.finishedAt());
+            add(new H3("Η αποστολή ολοκληρώθηκε! Χρόνος ομάδας: " + formatDuration(time)));
+        }
+        int solved = progress.solvedCount();
+        int total = progress.totalPuzzles();
+        int percent = total == 0 ? 0 : solved * 100 / total;
+        add(new Paragraph("Πρόοδος της ομάδας: " + solved + " από " + total + " γρίφοι (" + percent + "%)"));
+        if (total > 0) {
+            add(new ProgressBar(0, total, solved));
+        }
+    }
+
+    static String formatDuration(Duration d) {
+        long hours = d.toHours();
+        long minutes = d.toMinutesPart();
+        if (hours == 0 && minutes == 0) {
+            return "λιγότερο από 1 λ";
+        }
+        return hours > 0 ? hours + " ώ " + minutes + " λ" : minutes + " λ";
     }
 
     private VerticalLayout pathSection(PathDefinition path, boolean unlocked, Long teamId) {

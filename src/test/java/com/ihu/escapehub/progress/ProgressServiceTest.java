@@ -113,6 +113,55 @@ class ProgressServiceTest {
                 () -> progressService.getProgress(TEAM_ID, "ανύπαρκτη"));
     }
 
+    // ---------- finishIfComplete ----------
+
+    /** Ομάδα που ξεκίνησε την αποστολή και έλυσε τους γρίφους που δίνονται. */
+    private MissionRun startedRunWithSolved(String... solvedIds) {
+        MissionDefinition mission = missionWithThreePuzzles();
+        MissionRun run = new MissionRun(TEAM_ID, MISSION_ID, Instant.parse("2026-12-26T10:00:00Z"));
+        when(missionLoader.findById(MISSION_ID)).thenReturn(Optional.of(mission));
+        when(missionRunRepository.findByTeamIdAndMissionId(TEAM_ID, MISSION_ID)).thenReturn(Optional.of(run));
+        for (String id : solvedIds) {
+            when(solvedPuzzleRepository.existsByTeamIdAndPuzzleId(TEAM_ID, id)).thenReturn(true);
+        }
+        return run;
+    }
+
+    @Test
+    @DisplayName("Όλοι οι γρίφοι λυμένοι → γράφεται η ώρα λήξης")
+    void finishesWhenAllSolved() {
+        MissionRun run = startedRunWithSolved("A1", "A2", "B1");
+
+        progressService.finishIfComplete(TEAM_ID, MISSION_ID);
+
+        assertNotNull(run.getFinishedAt());
+        verify(missionRunRepository).save(run);
+    }
+
+    @Test
+    @DisplayName("Ένας άλυτος γρίφος → η αποστολή μένει ανοιχτή")
+    void staysOpenWhenOneIsUnsolved() {
+        MissionRun run = startedRunWithSolved("A1", "A2");
+
+        progressService.finishIfComplete(TEAM_ID, MISSION_ID);
+
+        assertNull(run.getFinishedAt());
+        verify(missionRunRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Δεύτερη κλήση → η ώρα λήξης δεν αλλάζει")
+    void secondCallKeepsFirstFinishTime() {
+        MissionRun run = startedRunWithSolved("A1", "A2", "B1");
+        progressService.finishIfComplete(TEAM_ID, MISSION_ID);
+        Instant first = run.getFinishedAt();
+
+        progressService.finishIfComplete(TEAM_ID, MISSION_ID);
+
+        assertEquals(first, run.getFinishedAt());
+        verify(missionRunRepository, times(1)).save(run);
+    }
+
     // ---------- getProgressForUser ----------
 
     @Test

@@ -8,6 +8,7 @@ import com.ihu.escapehub.puzzle.SolvedPuzzleRepository;
 import com.ihu.escapehub.team.TeamService;
 import com.ihu.escapehub.user.User;
 import org.springframework.stereotype.Service;
+import java.time.Instant;
 
 import java.util.List;
 import java.util.Optional;
@@ -56,6 +57,17 @@ public class ProgressService {
                             solvedIds,
                             solvedIds.size(),
                             allPuzzleIds.size());
+                });
+    }
+
+    /** Αν λύθηκαν όλοι οι γρίφοι, γράφει την ώρα λήξης. Αλλιώς δεν κάνει τίποτα. */
+    public void finishIfComplete(Long teamId, String missionId) {
+        getProgress(teamId, missionId)
+                .filter(p -> p.finishedAt() == null && p.solvedCount() == p.totalPuzzles())
+                .flatMap(p -> missionRunRepository.findByTeamIdAndMissionId(teamId, missionId))
+                .ifPresent(run -> {
+                    run.markFinished(Instant.now());
+                    missionRunRepository.save(run);
                 });
     }
 

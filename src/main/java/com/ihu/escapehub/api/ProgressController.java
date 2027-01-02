@@ -33,7 +33,7 @@ public class ProgressController {
 
     @GetMapping("/progress/{missionId}")
     @Operation(summary = "Πρόοδος ομάδας σε αποστολή",
-            description = "Λυμένοι γρίφοι, ώρα έναρξης και σύνολο γρίφων. Μόνο για μέλη της ομάδας.")
+            description = "Λυμένοι γρίφοι, ώρα έναρξης, σύνολο γρίφων και ώρα λήξης (finishedAt, κενή μέχρι να λυθούν όλοι οι γρίφοι). Μόνο για μέλη της ομάδας.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Η πρόοδος της ομάδας"),
             @ApiResponse(responseCode = "403", description = "Ο χρήστης δεν είναι μέλος της ομάδας"),

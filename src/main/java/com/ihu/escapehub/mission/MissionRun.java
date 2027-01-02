@@ -53,4 +53,10 @@ public class MissionRun {
     }
 
     public Instant getFinishedAt() { return finishedAt; }
+
+    public void markFinished(Instant when) {
+        if (finishedAt == null) {
+            finishedAt = when;
+        }
+    }
 }

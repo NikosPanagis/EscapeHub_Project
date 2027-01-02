@@ -3,6 +3,7 @@ package com.ihu.escapehub.mission;
 import com.ihu.escapehub.TestcontainersConfiguration;
 import com.ihu.escapehub.evidence.EvidenceEntry;
 import com.ihu.escapehub.evidence.EvidenceService;
+import com.ihu.escapehub.progress.ProgressService;
 import com.ihu.escapehub.puzzle.ContributionResult;
 import com.ihu.escapehub.puzzle.PuzzleService;
 import com.ihu.escapehub.puzzle.PuzzleStatus;
@@ -36,6 +37,8 @@ class MissionCompletionIntegrationTest {
     @Autowired private EvidenceService evidenceService;
     @Autowired private UserRepository userRepository;
     @Autowired private TeamService teamService;
+    @Autowired private CatalogService catalogService;
+    @Autowired private ProgressService progressService;
 
     private static final String MISSION_ID = "whitby-manuscript";
     /** Πραγματική ομάδα δύο μελών: ο C1 είναι γρίφος συνεργασίας και θέλει δύο διαφορετικά μέλη. */
@@ -53,9 +56,11 @@ class MissionCompletionIntegrationTest {
 
         assertTrue(unlockService.isUnlocked(teamId, MISSION_ID, "path-final"));
         unlockService.unlock(teamId, MISSION_ID, "path-final");
+        assertNull(progressService.getProgress(teamId, MISSION_ID).orElseThrow().finishedAt());
 
         PuzzleStatus finalStatus = puzzleService.submit(teamId, "F1", "1897-DUBLIN-RAVEN-NIGHT");
         assertEquals(PuzzleStatus.SOLVED, finalStatus);
+        assertNotNull(progressService.getProgress(teamId, MISSION_ID).orElseThrow().finishedAt());
 
         Set<String> keys = teamEvidenceKeys(teamId);
         assertTrue(keys.containsAll(Set.of("year-1897-stoker", "city-dublin")));
@@ -141,6 +146,7 @@ class MissionCompletionIntegrationTest {
         User second = userRepository.save(new User("mc-b-" + suffix, "hash"));
         Long teamId = teamService.createTeam("MC " + suffix, first).getId();
         teamService.joinTeam(teamId, second);
+        catalogService.start(teamId, MISSION_ID); // όπως το κουμπί «Ξεκίνα»
         return new TestTeam(teamId, first.getUsername(), second.getUsername());
     }
 

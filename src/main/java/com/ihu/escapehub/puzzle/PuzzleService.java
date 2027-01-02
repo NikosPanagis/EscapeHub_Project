@@ -6,6 +6,7 @@ import com.ihu.escapehub.mission.PathDefinition;
 import com.ihu.escapehub.mission.PuzzleDefinition;
 import com.ihu.escapehub.unlock.StageLockedException;
 import com.ihu.escapehub.unlock.UnlockService;
+import com.ihu.escapehub.progress.ProgressService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -23,12 +24,13 @@ public class PuzzleService {
     private final PuzzleFactory puzzleFactory;
     private final UnlockService unlockService;
     private final CoopService coopService;
+    private final ProgressService progressService;
 
     public PuzzleService(MissionLoader missionLoader,
                          SolvedPuzzleRepository solvedPuzzleRepository,
                          EvidenceUnlocker evidenceUnlocker,
                          PuzzleFactory puzzleFactory) {
-        this(missionLoader, solvedPuzzleRepository, evidenceUnlocker, puzzleFactory, null, null);
+        this(missionLoader, solvedPuzzleRepository, evidenceUnlocker, puzzleFactory, null,null, null);
     }
 
     @Autowired
@@ -37,13 +39,15 @@ public class PuzzleService {
                          EvidenceUnlocker evidenceUnlocker,
                          PuzzleFactory puzzleFactory,
                          UnlockService unlockService,
-                         CoopService coopService) {
+                         CoopService coopService,
+                         ProgressService progressService) {
         this.missionLoader = missionLoader;
         this.solvedPuzzleRepository = solvedPuzzleRepository;
         this.evidenceUnlocker = evidenceUnlocker;
         this.puzzleFactory = puzzleFactory;
         this.unlockService = unlockService;
         this.coopService = coopService;
+        this.progressService = progressService;
     }
 
     public PuzzleStatus status(Long teamId, String puzzleId) {
@@ -93,9 +97,33 @@ public class PuzzleService {
                 throw e;
             }
             evidenceUnlocker.unlock(teamId, definition.evidenceKey(), username);
+            finishMissionIfComplete(teamId, puzzleId);
         }
 
         return PuzzleStatus.SOLVED;
+    }
+
+    /** Βρίσκει την αποστολή του γρίφου και ζητά να κλείσει, αν τελείωσε. */
+    private void finishMissionIfComplete(Long teamId, String puzzleId) {
+        if (progressService == null) {
+            return;
+        }
+        missionIdOf(puzzleId).ifPresent(missionId -> progressService.finishIfComplete(teamId, missionId));
+    }
+
+    /** Σε ποια αποστολή ανήκει ο γρίφος. Κενό αν ο γρίφος δεν υπάρχει. */
+    public Optional<String> missionIdOf(String puzzleId) {
+        for (MissionDefinition mission : missionLoader.findAll()) {
+            if (mission.paths() == null) continue;
+            boolean containsPuzzle = mission.paths().stream()
+                    .filter(path -> path.puzzles() != null)
+                    .flatMap(path -> path.puzzles().stream())
+                    .anyMatch(puzzle -> puzzle.id().equals(puzzleId));
+            if (containsPuzzle) {
+                return Optional.of(mission.id());
+            }
+        }
+        return Optional.empty();
     }
 
     private void ensurePuzzleUnlocked(Long teamId, PuzzleDefinition definition) {
