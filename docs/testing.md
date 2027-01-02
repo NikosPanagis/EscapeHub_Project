@@ -21,7 +21,7 @@
 | Integration | Πολλά κομμάτια μαζί, με πραγματική PostgreSQL | `MissionCompletionIntegrationTest` |
 | Acceptance | Μια ιστορία παίκτη, από την αρχή ως το τέλος | `PlayerJourneyAcceptanceTest` |
 | Παράκαμψη κανόνων | Απευθείας αιτήματα στο REST API | `UnlockBypassTest` |
-| Mutation | Αν τα tests πιάνουν σκόπιμες βλάβες στον κώδικα | PIT |
+| Mutation | Αν τα tests πιάνουν σκόπιμες βλάβες στον κώδικα | PIT, αποτελέσματα στο [`mutation.md`](mutation.md) |
 
 Τα acceptance tests παίζουν την ιστορία μέσα από τα services και το REST API. Τις οθόνες στον browser τις ελέγχει η χειροκίνητη λίστα στο τέλος.
 
@@ -46,7 +46,7 @@
 | ΛΑ-02 Είσοδος | `AppUserDetailsServiceTest`, `UnlockBypassTest` (401 χωρίς σύνδεση) |
 | ΛΑ-03 Δημιουργία ομάδας | `TeamServiceTest`, `UserTeamIntegrationTest` |
 | ΛΑ-04 Συμμετοχή σε ομάδα | `TeamServiceTest`, `UserTeamIntegrationTest` |
-| ΛΑ-05 Δημιουργός και μέλη | `TeamServiceTest` |
+| ΛΑ-05 Δημιουργός και μέλη | `TeamTest`, `TeamServiceTest` |
 | ΛΑ-06 Προβολή αποστολών | `MissionControllerTest`, `CatalogIntegrationTest` |
 | ΛΑ-07 Έναρξη | `CatalogServiceTest`, `CatalogIntegrationTest` |
 | ΛΑ-08 Συνέχιση | `CatalogIntegrationTest`, `PlayerJourneyAcceptanceTest` |
@@ -55,7 +55,7 @@
 | ΛΑ-11 Τρεις διαδρομές με όποια σειρά | `MissionLoaderTest`, `MissionCompletionIntegrationTest` |
 | ΛΑ-12 Τουλάχιστον 4 γρίφοι | `MissionLoaderTest` |
 | ΛΑ-13 Κοινό ημερολόγιο | `EvidenceServiceTest`, `PlayerJourneyAcceptanceTest` |
-| ΛΑ-14 Κανόνες ξεκλειδώματος | `UnlockServiceTest`, `PuzzleServiceTest` |
+| ΛΑ-14 Κανόνες ξεκλειδώματος | `UnlockServiceTest`, `UnlockedStagesTest`, `PuzzleServiceTest`, `PuzzleServiceRulesTest` |
 | ΛΑ-15 Τελικό βήμα | `MissionCompletionIntegrationTest`, `PlayerJourneyAcceptanceTest` |
 | ΛΑ-16 Γρίφος με εξωτερικά δεδομένα | `DataPuzzleTest`, `SourceCorrelationTest` |
 | ΛΑ-17 Γρίφος με διαδοχικά βήματα | `SequencePuzzleTest`, `SequencePuzzlePanelTest` |
