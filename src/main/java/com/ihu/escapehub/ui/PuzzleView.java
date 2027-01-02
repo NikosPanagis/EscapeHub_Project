@@ -31,13 +31,17 @@ public class PuzzleView extends VerticalLayout implements HasUrlParameter<String
 
     private final PuzzleService puzzleService;
     private final CurrentTeamService currentTeamService;
+    private final CoopBroadcaster coopBroadcaster;
     private final ProgressService progressService;
     private String missionId;
 
-    public PuzzleView(PuzzleService puzzleService, CurrentTeamService currentTeamService,
+    public PuzzleView(PuzzleService puzzleService,
+                      CurrentTeamService currentTeamService,
+                      CoopBroadcaster coopBroadcaster,
                       ProgressService progressService) {
         this.puzzleService = puzzleService;
         this.currentTeamService = currentTeamService;
+        this.coopBroadcaster = coopBroadcaster;
         this.progressService = progressService;
         setMaxWidth("600px");
     }
@@ -82,7 +86,7 @@ public class PuzzleView extends VerticalLayout implements HasUrlParameter<String
         // Γρίφος συνεργασίας: δική του οθόνη (CoopPuzzlePanel), #25.
         if ("coop".equalsIgnoreCase(puzzle.type() == null ? "" : puzzle.type().trim())) {
             String username = currentTeamService.currentUser().map(User::getUsername).orElse(null);
-            add(new CoopPuzzlePanel(puzzleService, puzzle, teamId, username, this::showSolved));
+            add(new CoopPuzzlePanel(puzzleService, puzzle, teamId, username, this::showSolved, coopBroadcaster));
             return;
         }
 
