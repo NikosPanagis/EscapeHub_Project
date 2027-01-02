@@ -108,6 +108,11 @@ public class PuzzleService {
         if (progressService == null) {
             return;
         }
+        missionIdOf(puzzleId).ifPresent(missionId -> progressService.finishIfComplete(teamId, missionId));
+    }
+
+    /** Σε ποια αποστολή ανήκει ο γρίφος. Κενό αν ο γρίφος δεν υπάρχει. */
+    public Optional<String> missionIdOf(String puzzleId) {
         for (MissionDefinition mission : missionLoader.findAll()) {
             if (mission.paths() == null) continue;
             boolean containsPuzzle = mission.paths().stream()
@@ -115,9 +120,10 @@ public class PuzzleService {
                     .flatMap(path -> path.puzzles().stream())
                     .anyMatch(puzzle -> puzzle.id().equals(puzzleId));
             if (containsPuzzle) {
-                progressService.finishIfComplete(teamId, mission.id());
+                return Optional.of(mission.id());
             }
         }
+        return Optional.empty();
     }
 
     private void ensurePuzzleUnlocked(Long teamId, PuzzleDefinition definition) {

@@ -6,6 +6,7 @@ import com.ihu.escapehub.puzzle.PuzzleStatus;
 import com.ihu.escapehub.team.CurrentTeamService;
 import com.ihu.escapehub.unlock.StageLockedException;
 import com.ihu.escapehub.user.User;
+import com.ihu.escapehub.progress.ProgressService;
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
@@ -30,10 +31,14 @@ public class PuzzleView extends VerticalLayout implements HasUrlParameter<String
 
     private final PuzzleService puzzleService;
     private final CurrentTeamService currentTeamService;
+    private final ProgressService progressService;
+    private String missionId;
 
-    public PuzzleView(PuzzleService puzzleService, CurrentTeamService currentTeamService) {
+    public PuzzleView(PuzzleService puzzleService, CurrentTeamService currentTeamService,
+                      ProgressService progressService) {
         this.puzzleService = puzzleService;
         this.currentTeamService = currentTeamService;
+        this.progressService = progressService;
         setMaxWidth("600px");
     }
 
@@ -52,6 +57,11 @@ public class PuzzleView extends VerticalLayout implements HasUrlParameter<String
         Optional<Long> teamId = currentTeamService.currentTeamId();
         if (teamId.isEmpty()) {
             add(new NoTeamNotice());
+            return;
+        }
+        missionId = puzzleService.missionIdOf(puzzle.get().id()).orElse(null);
+        if (missionId != null && !progressService.hasStarted(teamId.get(), missionId)) {
+            add(new StartMissionNotice());
             return;
         }
         if ("sequence".equalsIgnoreCase(puzzle.get().type() == null ? "" : puzzle.get().type().trim())) {
@@ -140,6 +150,9 @@ public class PuzzleView extends VerticalLayout implements HasUrlParameter<String
     private void showSolved() {
         add(new Paragraph("Η ομάδα σου έχει λύσει αυτόν τον γρίφο. Το στοιχείο του είναι στο ημερολόγιο."));
         add(new Button("Δες το ημερολόγιο", e -> UI.getCurrent().navigate(EvidenceView.class)));
+        if (missionId != null) {
+            add(new Button("Πίσω στην αποστολή", e -> UI.getCurrent().navigate(MissionView.class, missionId)));
+        }
     }
 
     private static void showMessage(String text, NotificationVariant variant) {

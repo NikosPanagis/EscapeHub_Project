@@ -17,4 +17,8 @@ class MissionViewTest {
     void durationUnderAnHourShowsOnlyMinutes() {
         assertEquals("5 λ", MissionView.formatDuration(Duration.ofMinutes(5)));
     }
+    @Test
+    void durationUnderAMinuteIsNotShownAsZero() {
+        assertEquals("λιγότερο από 1 λ", MissionView.formatDuration(Duration.ofSeconds(40)));
+    }
 }

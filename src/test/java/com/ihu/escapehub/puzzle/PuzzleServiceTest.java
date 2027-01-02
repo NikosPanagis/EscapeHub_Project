@@ -87,6 +87,20 @@ class PuzzleServiceTest {
     }
 
     @Test
+    void missionIdOfFindsTheMissionThatContainsThePuzzle() {
+        stubPuzzleInLoader(sampleDefinition("text"));
+
+        assertEquals(java.util.Optional.of("m1"), puzzleService.missionIdOf("p1"));
+    }
+
+    @Test
+    void missionIdOfIsEmptyForUnknownPuzzle() {
+        stubPuzzleInLoader(sampleDefinition("text"));
+
+        assertTrue(puzzleService.missionIdOf("δεν-υπάρχει").isEmpty());
+    }
+
+    @Test
     void wrongAnswerReturnsUnsolvedAndDoesNotUnlock() {
         stubPuzzleInLoader(sampleDefinition("text"));
         when(repository.existsByTeamIdAndPuzzleId(1L, "p1")).thenReturn(false);

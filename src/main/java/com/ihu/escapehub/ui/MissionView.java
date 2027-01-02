@@ -76,6 +76,10 @@ public class MissionView extends VerticalLayout implements HasUrlParameter<Strin
             return;
         }
         add(new Paragraph("Ομάδα: " + team.get().getName()));
+        if (!progressService.hasStarted(team.get().getId(), mission.get().id())) {
+            add(new StartMissionNotice());
+            return;
+        }
         progressService.getProgress(team.get().getId(), mission.get().id()).ifPresent(this::showProgress);
         showPaths(mission.get(), team.get().getId());
     }
@@ -109,6 +113,9 @@ public class MissionView extends VerticalLayout implements HasUrlParameter<Strin
     static String formatDuration(Duration d) {
         long hours = d.toHours();
         long minutes = d.toMinutesPart();
+        if (hours == 0 && minutes == 0) {
+            return "λιγότερο από 1 λ";
+        }
         return hours > 0 ? hours + " ώ " + minutes + " λ" : minutes + " λ";
     }
 
