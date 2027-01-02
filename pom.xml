@@ -137,6 +137,30 @@
                 </executions>
             </plugin>
             <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.14</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                        <configuration>
+                            <includes>
+                                <include>com.ihu.escapehub.*</include>
+                            </includes>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-pmd-plugin</artifactId>
                 <version>3.28.0</version>
@@ -167,6 +191,7 @@
                         <param>com.ihu.escapehub.evidence.*</param>
                         <param>com.ihu.escapehub.user.*</param>
                         <param>com.ihu.escapehub.team.*</param>
+                        <param>com.ihu.escapehub.progress.*</param>
                     </targetClasses>
                     <targetTests>
                         <param>com.ihu.escapehub.puzzle.*</param>
@@ -174,6 +199,7 @@
                         <param>com.ihu.escapehub.evidence.*</param>
                         <param>com.ihu.escapehub.user.*</param>
                         <param>com.ihu.escapehub.team.*</param>
+                        <param>com.ihu.escapehub.progress.*</param>
                     </targetTests>
                     <excludedTestClasses>
                         <param>*IntegrationTest</param>
