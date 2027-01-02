@@ -9,10 +9,14 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.when;
 
+import com.ihu.escapehub.mission.EvidenceDefinition;
+import com.ihu.escapehub.mission.MissionLoader;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,13 +33,16 @@ class EvidenceServiceTest {
     @Mock
     private EvidenceRepository evidenceRepository;
 
+    @Mock
+    private MissionLoader missionLoader;
+
     private EvidenceService evidenceService;
 
     private final List<EvidenceEntry> stored = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
-        evidenceService = new EvidenceService(evidenceRepository);
+        evidenceService = new EvidenceService(evidenceRepository, missionLoader);
 
         lenient().when(evidenceRepository.saveAndFlush(any(EvidenceEntry.class)))
                 .thenAnswer(invocation -> {
@@ -116,6 +123,16 @@ class EvidenceServiceTest {
         evidenceService.unlock(TEAM_A, "word-c-night", "alice");
 
         assertEquals("alice", evidenceService.listForTeam(TEAM_A).getFirst().getFoundBy());
+    }
+
+    @Test
+    void unlockWritesTheTextOfTheEvidence() {
+        when(missionLoader.findEvidence("city-dublin"))
+                .thenReturn(Optional.of(new EvidenceDefinition("η πόλη", "Η πόλη: DUBLIN")));
+
+        evidenceService.unlock(TEAM_A, "city-dublin", "alice");
+
+        assertEquals("Η πόλη: DUBLIN", evidenceService.listForTeam(TEAM_A).getFirst().getDescription());
     }
 
     @Test
