@@ -7,6 +7,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -74,5 +75,31 @@ class TeamServiceTest {
         assertThrows(IllegalArgumentException.class, () ->
                 teamService.joinTeam(1L, creator));
         verify(teamRepository, never()).save(any());
+    }
+
+    @Test
+    void joinTeam_unknownTeam_throwsException() {
+        when(teamRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(IllegalArgumentException.class, () ->
+                teamService.joinTeam(99L, new User("maria", "hash456")));
+        verify(teamRepository, never()).save(any());
+    }
+
+    @Test
+    void listTeams_returnsAllTeams() {
+        Team team = new Team("Explorers", new User("giorgos", "hash123"));
+        when(teamRepository.findAll()).thenReturn(List.of(team));
+
+        assertEquals(List.of(team), teamService.listTeams());
+    }
+
+    @Test
+    void myTeams_returnsTeamsOfTheUser() {
+        User creator = new User("giorgos", "hash123");
+        Team team = new Team("Explorers", creator);
+        when(teamRepository.findByMembersContaining(creator)).thenReturn(List.of(team));
+
+        assertEquals(List.of(team), teamService.myTeams(creator));
     }
 }
